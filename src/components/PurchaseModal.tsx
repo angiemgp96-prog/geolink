@@ -538,16 +538,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                 {/* 2. FUERA DE COLOMBIA: STRIPE, PAYPAL, SEPA, CLABE, ACH */}
                 {detectedRegion !== 'CO' && (
                   <div className="space-y-3">
-                    <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-950/60 via-slate-900 to-indigo-950/60 border border-pink-500/40 text-left space-y-1.5 mb-2 shadow-md">
-                      <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                    <div className="p-3 rounded-2xl bg-zinc-900/90 border border-white/10 text-left space-y-1 mb-2">
+                      <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>🔒 Pago 100% Seguro + Mi Chat Privado 1 a 1 Incluido</span>
+                        <span>Pago seguro y confidencial</span>
                       </div>
-                      <p className="text-[11px] text-zinc-200 leading-snug font-medium">
-                        1️⃣ Al elegir tu método irás a <strong className="text-white">Pago Seguro y 100% confidencial</strong>.
-                      </p>
-                      <p className="text-[11px] text-pink-200 leading-snug font-bold">
-                        2️⃣ Una vez realizado el pago, <strong className="text-white">hablamos por chat en Telegram (@{TELEGRAM_USER})</strong>: allí recibes tu contenido sin censura y podemos chatear en privado 💋🔥
+                      <p className="text-[11px] text-zinc-300 leading-snug">
+                        Al completar tu pago irás directo a mi Telegram privado para entregarte tu contenido o acordar el personalizado de tu preferencia 💋
                       </p>
                     </div>
                     <p className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider mb-1">ELIGE TU PAGO SEGURO:</p>

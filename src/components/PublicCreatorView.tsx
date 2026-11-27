@@ -62,7 +62,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   const [lang, setLang] = useState<SupportedLanguage>('es');
 
   // Animacion del Beso con efecto Zoom al entrar a la tienda (0.5s)
-  const [showKiss, setShowKiss] = useState(true);
+  const [showKiss, setShowKiss] = useState(false);
   const [isKissFading, setIsKissFading] = useState(false);
 
   React.useEffect(() => {
@@ -453,9 +453,10 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             {creator.bio}
           </p>
 
-          {/* 1. BOTÓN SEXY & SUGESTIVO #1 DE COMPRA: CHATEA CONMIGO / CHAT CALIENTE CONÓCEME ($10 USD) - SOLO FUERA DE COLOMBIA */}
+          {/* ACCIONES PRINCIPALES — DISEÑO MINIMALISTA & LIMPIO ESTILO ONLYFANS */}
           {isOutsideColombia && (
-            <div className="pt-2 max-w-lg mx-auto w-full space-y-3">
+            <div className="pt-3 max-w-lg mx-auto w-full space-y-2.5">
+              {/* Opción 1: Chatea conmigo en privado ($10 USD) */}
               <a
                 id="hot-chat-10usd-button"
                 href={getStripePaymentUrl(10)}
@@ -466,7 +467,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   try {
                     localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
                       mediaId: 'chat_caliente_conoceme_10usd',
-                      mediaTitle: '💋🔥 Chat Caliente Privado 1 a 1 · Conóceme ($10.00 USD)',
+                      mediaTitle: '💋 Chat Caliente Privado 1 a 1 · Conóceme ($10.00 USD)',
                       amount: 10,
                       currency: 'USD',
                       stripeUrl,
@@ -475,39 +476,28 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     }));
                   } catch {}
                 }}
-                className="w-full flex flex-col items-center justify-center gap-1.5 px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-rose-600 via-pink-600 to-fuchsia-600 hover:from-rose-500 hover:via-pink-500 hover:to-fuchsia-500 text-white transition-all shadow-[0_0_30px_rgba(225,29,72,0.45)] hover:shadow-[0_0_40px_rgba(236,72,153,0.65)] hover:scale-[1.02] cursor-pointer border-2 border-pink-300/60 relative overflow-hidden"
+                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-rose-500/30 hover:border-rose-500/60 text-white transition-all cursor-pointer group shadow-sm"
               >
-                <span className="px-2.5 py-0.5 rounded-full bg-black/35 border border-pink-200/40 text-amber-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
-                  {t.hotChatBadge}
-                </span>
-                <div className="flex items-center justify-center gap-1.5 font-black text-xs sm:text-base uppercase tracking-wide text-center leading-snug drop-shadow">
-                  <span>{t.hotChatTitle}</span>
-                  <ExternalLink className="w-4 h-4 text-amber-200 shrink-0 stroke-[2.5]" />
+                <div className="flex items-center gap-3 text-left">
+                  <span className="text-xl">💋</span>
+                  <div>
+                    <div className="text-xs sm:text-sm font-bold text-white group-hover:text-rose-200 transition-colors">
+                      Chat Privado 1 a 1 · Conóceme
+                    </div>
+                    <div className="text-[10px] sm:text-xs text-zinc-400">
+                      Hablemos en privado y sin filtros
+                    </div>
+                  </div>
                 </div>
-                <span className="text-[10px] sm:text-xs font-semibold text-pink-50 leading-snug text-center max-w-md">
-                  {t.hotChatSub}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-xl bg-rose-500/20 text-rose-300 font-extrabold text-xs border border-rose-500/30">
+                    $10 USD
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
+                </div>
               </a>
-            </div>
-          )}
 
-          {/* 2. BOTÓN DE TELEGRAM VIP HOT — Colombia: chat personal | Resto: canal VIP nuevo */}
-          <div className="pt-2 max-w-lg mx-auto w-full">
-            <a
-              id="telegram-vip-hot-button"
-              href={isColombia ? 'https://t.me/Angieguz69' : 'https://t.me/+DOyyB8MN-I04YWJh'}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:via-blue-500 hover:to-indigo-500 text-white transition-all shadow-[0_0_30px_rgba(14,165,233,0.45)] hover:shadow-[0_0_40px_rgba(14,165,233,0.65)] hover:scale-[1.02] cursor-pointer border-2 border-sky-300/60 font-black text-xs sm:text-base uppercase tracking-wider"
-            >
-              <Send className="w-5 h-5 text-white fill-white shrink-0" />
-              <span>{isColombia ? '💬 ESCRÍBEME EN TELEGRAM' : '🔥 TELEGRAM VIP HOT — ENTRAR AL CANAL VIP'}</span>
-              <ExternalLink className="w-4 h-4 text-sky-200 shrink-0 stroke-[2.5]" />
-            </a>
-          </div>
-          {/* BOTÓN PAGO ÚNICO $50 USD GRUPO VIP PERMANENTE (SOLO FUERA DE COLOMBIA) */}
-          {Boolean(visitorCountry) && visitorCountry.toUpperCase() !== 'CO' && (
-            <div className="pt-1.5 max-w-md mx-auto w-full">
+              {/* Opción 2: Acceso VIP Permanente ($50 USD) */}
               <a
                 id="vip-group-50usd-button"
                 href={getStripePaymentUrl(50)}
@@ -518,7 +508,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   try {
                     localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
                       mediaId: 'acceso_grupo_vip_internacional',
-                      mediaTitle: '👑 Ingreso Grupo VIP Permanente (Pago Único)',
+                      mediaTitle: '👑 Acceso VIP Permanente (Pago Único)',
                       amount: 50,
                       currency: 'USD',
                       stripeUrl,
@@ -527,18 +517,36 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     }));
                   } catch {}
                 }}
-                className="w-full flex flex-col items-center justify-center gap-1 px-4 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:via-yellow-300 hover:to-amber-400 text-slate-950 transition-all shadow-xl shadow-amber-500/25 hover:scale-[1.02] cursor-pointer border border-amber-200/80"
+                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-amber-500/30 hover:border-amber-500/60 text-white transition-all cursor-pointer group shadow-sm"
               >
-                <div className="flex items-center justify-center gap-1.5 font-black text-xs sm:text-sm uppercase tracking-wide">
-                  <span>{t.vipGroupPassBtn}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-slate-950 shrink-0 stroke-[2.5]" />
+                <div className="flex items-center gap-3 text-left">
+                  <span className="text-xl">👑</span>
+                  <div>
+                    <div className="text-xs sm:text-sm font-bold text-white group-hover:text-amber-200 transition-colors">
+                      Pase VIP Total Permanente
+                    </div>
+                    <div className="text-[10px] sm:text-xs text-zinc-400">
+                      Acceso completo a todo mi contenido explícito
+                    </div>
+                  </div>
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-slate-900 leading-snug text-center">
-                  {t.vipGroupPassSub}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-extrabold text-xs border border-amber-500/30">
+                    $50 USD
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
+                </div>
               </a>
             </div>
           )}
+
+          {/* Franja intuitiva sobre entrega y confidencialidad */}
+          <div className="pt-2 max-w-lg mx-auto w-full">
+            <div className="px-3.5 py-2 rounded-xl bg-zinc-900/60 border border-white/5 flex items-center justify-center gap-2 text-[11px] text-zinc-300 text-center font-medium">
+              <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+              <span>Pago 100% discreto · Al pagar recibes tu contenido en privado o pides tu fantasía personalizada 💋</span>
+            </div>
+          </div>
 
           {/* 3. BOTÓN COMPACTO "DESBLOQUEAR TODO" ACCESO FULL (OCULTO) */}
           {/* Hidden as requested */}
@@ -579,28 +587,14 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
           </div>
 
-          {/* GUÍA CLARA DE COMPRA Y CONTENIDO GRATIS */}
-          {/* "Elige 1 gratis" SOLO para Colombia la primera vez. Otros países: nunca. */}
-          {(isColombia && !hasClaimedFreeItem) ? (
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-rose-950/60 via-slate-900/95 to-indigo-950/60 border border-pink-500/45 shadow-lg space-y-1.5 text-left">
-              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black text-amber-300">
-                <Gift className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>🎁 {isColombia ? '¡Elige 1 contenido gratis incluido con tu entrada!' : 'Pick 1 free item included with your entry!'}</span>
+          {/* Notificación limpia de regalo incluido para Colombia */}
+          {isColombia && !hasClaimedFreeItem && (
+            <div className="px-4 py-2.5 rounded-xl bg-zinc-900/80 border border-emerald-500/30 flex items-center justify-between text-xs text-zinc-200">
+              <div className="flex items-center gap-2">
+                <Gift className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Tienes <strong>1 contenido gratis</strong> incluido con tu entrada</span>
               </div>
-              <p className="text-[11px] sm:text-xs text-zinc-200 leading-snug font-medium">
-                {isColombia 
-                  ? '✨ Tienes derecho a elegir 1 contenido del catálogo con el botón "Gratis".' 
-                  : '✨ You can choose 1 free media item with the "Free" button.'}
-              </p>
-              <p className="text-[11px] sm:text-xs text-pink-200 leading-snug font-bold">
-                {isColombia 
-                  ? '📱 Toca "Gratis" en el que más te guste para recibirlo en Telegram sin pagar nada extra (válido 1 sola vez).' 
-                  : '📱 Tap "Free" on your favorite item to claim it on Telegram with no extra cost (valid once).'}
-              </p>
-            </div>
-          ) : (
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-950/70 border border-white/10 text-left text-xs text-zinc-300">
-              <span className="font-bold text-amber-300">✓ Ya reclamaste tu contenido gratis de entrada.</span> Puedes adquirir cualquier otro contenido individual tocando "Comprar".
+              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">Toca en tu favorito</span>
             </div>
           )}
 
@@ -789,11 +783,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                       )}
                     </div>
 
-                    {!isUnlocked && (
-                      <div className="px-2 py-1.5 rounded-xl bg-gradient-to-r from-rose-500/15 via-pink-500/10 to-indigo-500/15 border border-pink-400/30 text-[9px] sm:text-[11px] font-bold text-pink-200 leading-snug text-left">
-                        {t.cardPrivateChatNote}
-                      </div>
-                    )}
+
 
                     {/* Meta Info & Price */}
                     <div className="pt-1.5 sm:pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-0">

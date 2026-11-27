@@ -382,43 +382,44 @@ export default function App() {
       }
 
       const loc = await api.getVisitorLocation(simulatedCountry);
-            const cCode = (simulatedCountry || loc.countryCode || '').toUpperCase();
-            const isTargetRegion = (cCode === 'US' || EUROPE_AND_NORTH_AMERICA_CODES.has(cCode));
-            const redirectMode = currentCreator?.geoRedirectMode || 'onlyfans';
-            
-            // Redirección explícita SOLO si el parámetro trae ?to=onlyfans o ?to=instagram
-            const urlParams = new URLSearchParams(window.location.search);
-            const explicitTo = (urlParams.get('to') || '').toLowerCase();
-            const hasAccessCode = urlParams.has('access') || urlParams.has('code') || urlParams.has('pass') || urlParams.has('token') || urlParams.has('unlock');
-            let hasVerifiedStoreAccess = false;
-            try {
-              hasVerifiedStoreAccess = localStorage.getItem('geolink_usa_store_unlocked') === 'true' || localStorage.getItem('geolink_colombia_page_unlocked') === 'true';
-            } catch {}
+      const cCode = (simulatedCountry || loc.countryCode || '').toUpperCase();
+      const isTargetRegion = (cCode === 'US' || EUROPE_AND_NORTH_AMERICA_CODES.has(cCode));
 
-            if (isTargetRegion && !isAdminLoggedIn && !window.location.search.includes('admin')) {
-              // Si explícitamente se solicita ?to=onlyfans, ?to=instagram o ?to=telegram
-              if (explicitTo === 'onlyfans' || explicitTo === 'of' || explicitTo === 'only') {
-                window.location.replace('https://onlyfans.com/angeline_le');
-                return;
-              } else if (explicitTo === 'instagram' || explicitTo === 'ig' || explicitTo === 'insta') {
-                window.location.replace('https://www.instagram.com/angelinecutet');
-                return;
-              } else if (explicitTo === 'telegram' || explicitTo === 'tg' || explicitTo === 'vip') {
-                window.location.replace('https://t.me/+BzLMicXEu3cxNDFh');
-                return;
-              }
+      // Obtener el modo de redirección real guardado (por defecto 'none' si está desactivado)
+      const realRedirectMode = await api.getGeoRedirectMode().catch(() => 'none');
 
-              // Si NO trae código de acceso ni acceso previo desbloqueado, respeta la opción del Dashboard
-              if (!hasAccessCode && !hasVerifiedStoreAccess && !isUsaStoreUnlocked && !isColombiaPageUnlocked) {
-                if (redirectMode === 'onlyfans') {
-                  window.location.replace('https://onlyfans.com/angeline_le');
-                  return;
-                } else if (redirectMode === 'instagram') {
-                  window.location.replace('https://www.instagram.com/angelinecutet');
-                  return;
-                }
-              }
-            }
+      // Redirección explícita SOLO si el parámetro en la URL trae ?to=onlyfans, ?to=instagram o ?to=telegram
+      const urlParams = new URLSearchParams(window.location.search);
+      const explicitTo = (urlParams.get('to') || '').toLowerCase();
+      const hasAccessCode = urlParams.has('access') || urlParams.has('code') || urlParams.has('pass') || urlParams.has('token') || urlParams.has('unlock');
+      let hasVerifiedStoreAccess = false;
+      try {
+        hasVerifiedStoreAccess = localStorage.getItem('geolink_usa_store_unlocked') === 'true' || localStorage.getItem('geolink_colombia_page_unlocked') === 'true';
+      } catch {}
+
+      if (isTargetRegion && !isAdminLoggedIn && !window.location.search.includes('admin')) {
+        if (explicitTo === 'onlyfans' || explicitTo === 'of' || explicitTo === 'only') {
+          window.location.replace('https://onlyfans.com/angeline_le');
+          return;
+        } else if (explicitTo === 'instagram' || explicitTo === 'ig' || explicitTo === 'insta') {
+          window.location.replace('https://www.instagram.com/angelinecutet');
+          return;
+        } else if (explicitTo === 'telegram' || explicitTo === 'tg' || explicitTo === 'vip') {
+          window.location.replace('https://t.me/+DOyyB8MN-I04YWJh');
+          return;
+        }
+
+        // SOLO redirige si el admin activó EXPLÍCITAMENTE 'onlyfans' o 'instagram' en el panel
+        if (!hasAccessCode && !hasVerifiedStoreAccess && !isUsaStoreUnlocked && !isColombiaPageUnlocked) {
+          if (realRedirectMode === 'onlyfans') {
+            window.location.replace('https://onlyfans.com/angeline_le');
+            return;
+          } else if (realRedirectMode === 'instagram') {
+            window.location.replace('https://www.instagram.com/angelinecutet');
+            return;
+          }
+        }
+      }
       setVisitorLocation(loc);
       const intlGateActive = await api.getInternationalGateSetting().catch(() => true);
       setInternationalGateEnabled(intlGateActive);
@@ -630,9 +631,9 @@ export default function App() {
                 onOpenAdminLogin={() => setIsAdminLoginModalOpen(true)}
               />
             ) : (
-              ((['US', ...EUROPE_AND_NORTH_AMERICA_CODES].includes((simulatedCountry || visitorLocation.countryCode || '').toUpperCase())) && !isCleanHomeMode && !isUsaStoreUnlocked && !isColombiaPageUnlocked && !hasManualAccessLink) ? (
+              ((['US', ...EUROPE_AND_NORTH_AMERICA_CODES].includes((simulatedCountry || visitorLocation.countryCode || '').toUpperCase())) && !isCleanHomeMode && !isUsaStoreUnlocked && !isColombiaPageUnlocked && !hasManualAccessLink && (currentCreator?.geoRedirectMode === 'onlyfans' || currentCreator?.geoRedirectMode === 'instagram')) ? (
                 (() => {
-                  const redirectMode = currentCreator?.geoRedirectMode || 'onlyfans';
+                  const redirectMode = currentCreator?.geoRedirectMode || 'none';
                   const currentParams = new URLSearchParams(window.location.search);
                   let isStoreAlreadyUnlocked = false;
                   try {
@@ -648,7 +649,7 @@ export default function App() {
                       window.location.replace('https://www.instagram.com/angelinecutet');
                       return null;
                     } else if (toParam === 'telegram' || toParam === 'tg' || toParam === 'vip') {
-                      window.location.replace('https://t.me/+BzLMicXEu3cxNDFh');
+                      window.location.replace('https://t.me/+DOyyB8MN-I04YWJh');
                       return null;
                     }
 
