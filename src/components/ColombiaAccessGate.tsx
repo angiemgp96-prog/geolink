@@ -131,7 +131,7 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
           <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-left space-y-2 text-xs">
             <div className="flex items-center gap-2 text-zinc-800 font-semibold">
               <Sparkles className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>Video sensual de bienvenida exclusivo 💋</span>
+              <span>Video explícito exclusivo para darte la bienvenida 💋</span>
             </div>
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
