@@ -192,11 +192,11 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-xl overflow-y-auto">
-      <div className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-zinc-900 to-slate-950 border border-indigo-500/40 rounded-3xl shadow-2xl overflow-hidden my-auto text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-md overflow-y-auto">
+      <div className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl shadow-2xl overflow-hidden my-auto text-center text-zinc-900">
 
         {/* Encabezado Compacto */}
-        <div className="p-4 bg-gradient-to-r from-indigo-950/80 via-slate-900 to-purple-950/80 border-b border-indigo-500/30 text-center space-y-1.5 relative">
+        <div className="p-5 sm:p-6 bg-gradient-to-b from-rose-50/60 to-white border-b border-zinc-100 text-center space-y-2 relative text-zinc-900">
           <div className="flex items-center justify-between mb-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[10px] font-black uppercase">
               <span>🌍</span> {tx.badge}
@@ -204,7 +204,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value as SupportedLanguage)}
-              className="bg-slate-900/90 text-[10px] font-bold text-indigo-300 border border-indigo-500/30 rounded-lg px-1.5 py-0.5 outline-none cursor-pointer"
+              className="bg-white text-[10px] font-bold text-zinc-700 border border-zinc-200 rounded-lg px-2 py-0.5 outline-none cursor-pointer shadow-sm"
             >
               <option value="es">🇪🇸 ES</option>
               <option value="en">🇺🇸 EN</option>
@@ -219,17 +219,17 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             <Lock className="w-5 h-5 text-white" />
           </div>
 
-          <div className="text-2xl font-black text-amber-300 pt-0.5">
+          <div className="text-3xl font-black text-zinc-900 pt-0.5">
             $10.00 USD
           </div>
 
           {/* Beneficios claros explicados */}
-          <div className="p-2.5 rounded-2xl bg-black/45 border border-indigo-400/35 text-left space-y-1.5 my-1">
-            <div className="flex items-start gap-1.5 text-[11px] text-zinc-200 leading-snug font-medium">
+          <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-left space-y-1.5 my-1 text-xs">
+            <div className="flex items-start gap-1.5 text-xs text-zinc-700 leading-snug font-medium">
               <Flame className="w-3.5 h-3.5 text-pink-400 shrink-0 mt-0.5" />
               <span>{tx.benefit1}</span>
             </div>
-            <div className="flex items-start gap-1.5 text-[11px] text-pink-200 leading-snug font-bold">
+            <div className="flex items-start gap-1.5 text-xs text-rose-600 leading-snug font-bold">
               <Gift className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
               <span>{tx.benefit2}</span>
             </div>
@@ -248,7 +248,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
               value={contactInfo}
               onChange={(e) => setContactInfo(e.target.value)}
               placeholder={tx.contactPlaceholder}
-              className="w-full bg-black/60 border border-indigo-500/30 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-indigo-400"
+              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-rose-400"
             />
           </div>
 

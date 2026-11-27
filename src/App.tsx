@@ -564,7 +564,7 @@ export default function App() {
 
   if (!isAppReady) {
     return (
-      <div className="min-h-screen bg-[#030712] font-sans flex items-center justify-center relative overflow-hidden">
+      <div className="min-h-screen bg-[#f8fafc] font-sans flex items-center justify-center relative overflow-hidden">
         {/* Background Ambient Orbs */}
         <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none z-0" />
         <div className="fixed bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none z-0" />
@@ -572,19 +572,16 @@ export default function App() {
         
         <div className="relative z-10 flex flex-col items-center gap-6 animate-pulse">
           <div className="w-16 h-16 rounded-full border-4 border-t-indigo-500 border-r-purple-500 border-b-pink-500 border-l-transparent animate-spin" />
-          <div className="text-zinc-300 font-semibold tracking-widest text-sm uppercase">Preparando experiencia...</div>
+          <div className="text-zinc-600 font-semibold tracking-widest text-sm uppercase">Cargando...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#030712] font-sans text-zinc-100 antialiased relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-[#f8fafc] font-sans text-zinc-900 antialiased relative overflow-x-hidden selection:bg-rose-500 selection:text-white">
 
-      {/* Background Glowing Ambient Orbs for Frosted Glass Theme */}
-      <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none z-0" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none z-0" />
-      <div className="fixed top-[40%] right-[30%] w-[400px] h-[400px] bg-pink-600/10 rounded-full blur-[140px] pointer-events-none z-0" />
+
 
       {/* Navigation Header ONLY visible when Model / Admin is logged in */}
       {isAdminLoggedIn && (
@@ -768,7 +765,7 @@ export default function App() {
 
       {/* Footer with Discreet Model Access Button (Oculto cuando el Gate de Colombia está activo) */}
       {!((visitorLocation.countryCode === 'CO' || simulatedCountry === 'CO') && !isColombiaPageUnlocked && !isAdminLoggedIn && !isBypassedWith0777) && !(((simulatedCountry || visitorLocation.countryCode || '').toUpperCase() === 'US') && !isCleanHomeMode && !isAdminLoggedIn && !isUsaStoreUnlocked) && !(internationalGateEnabled && !isColombiaPageUnlocked && !isCleanHomeMode && !isAdminLoggedIn && !isBypassedWith0777) && (
-        <footer className="relative z-10 py-6 px-8 bg-black/60 border-t border-white/5 text-[11px] text-zinc-500 uppercase tracking-widest flex flex-col sm:flex-row justify-between items-center gap-4">
+        <footer className="relative z-10 py-6 px-8 bg-white border-t border-zinc-200 text-[11px] text-zinc-500 uppercase tracking-widest flex flex-col sm:flex-row justify-between items-center gap-4">
           <div>Link.me VIP • {currentCreator.name}</div>
           
           <button

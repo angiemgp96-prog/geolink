@@ -409,12 +409,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
 
   // ─────────────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="bg-[#0d0f1a] border border-white/10 backdrop-blur-2xl rounded-3xl w-full max-w-lg shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto text-zinc-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-md overflow-y-auto">
+      <div className="bg-white border border-zinc-200 rounded-3xl w-full max-w-lg shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto text-zinc-900">
 
         {/* Close */}
         <button id="close-purchase-modal" onClick={onClose}
-          className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-zinc-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg border border-white/10 backdrop-blur-md">
+          className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center transition-all cursor-pointer border border-zinc-200">
           <X className="w-5 h-5" />
         </button>
 
@@ -427,7 +427,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               <Lock className="w-3.5 h-3.5" />
               <span>{detectedRegion !== 'CO' ? '🔥 Compra Segura + Mi Chat Privado Incluido' : 'Desbloqueo de Contenido Exclusivo'}</span>
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-white mb-1 line-clamp-2">{item.title}</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-zinc-900 mb-1 line-clamp-2">{item.title}</h3>
             {item.id === 'acceso_full_cat_actual' && (
               <p className="text-[11px] text-amber-300/90 font-medium mb-3">
                 ⚠️ Nota: Este paquete incluye todo el catálogo actual a excepción de contenidos etiquetados como Extra Premium ✨ (los cuales son adicionales).
@@ -476,7 +476,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               </div>
             )}
 
-            <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-3">Selecciona método de pago:</p>
+            <p className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-3">Selecciona método de pago:</p>
 
             {isVisibilityLoading ? (
               <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-400">
@@ -538,12 +538,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                 {/* 2. FUERA DE COLOMBIA: STRIPE, PAYPAL, SEPA, CLABE, ACH */}
                 {detectedRegion !== 'CO' && (
                   <div className="space-y-3">
-                    <div className="p-3 rounded-2xl bg-zinc-900/90 border border-white/10 text-left space-y-1 mb-2">
+                    <div className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-left space-y-1 mb-3">
                       <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
                         <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                         <span>Pago seguro y confidencial</span>
                       </div>
-                      <p className="text-[11px] text-zinc-300 leading-snug">
+                      <p className="text-[11px] text-zinc-600 leading-snug">
                         Al completar tu pago irás directo a mi Telegram privado para entregarte tu contenido o acordar el personalizado de tu preferencia 💋
                       </p>
                     </div>

@@ -92,56 +92,64 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-xl overflow-y-auto">
-      <div className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-zinc-900 to-slate-950 border border-purple-500/40 rounded-3xl shadow-2xl overflow-hidden my-auto text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-md overflow-y-auto">
+      <div className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl shadow-2xl overflow-hidden my-auto text-center text-zinc-900">
         
-        {/* Encabezado Compacto */}
-        <div className="px-4 pt-2.5 pb-4 bg-gradient-to-r from-purple-950/80 via-slate-900 to-indigo-950/80 border-b border-purple-500/30 text-center space-y-1">
+        {/* Encabezado Limpio con Avatar */}
+        <div className="p-5 sm:p-6 bg-gradient-to-b from-rose-50/60 to-white border-b border-zinc-100 text-center space-y-3">
           {onOpenAdminLogin && (
-            <div className="-mt-1 mb-0.5">
+            <div className="flex justify-end -mt-2 -mr-2">
               <button
                 type="button"
                 onClick={onOpenAdminLogin}
-                className="text-[9px] text-zinc-500/60 hover:text-zinc-400 font-normal bg-transparent border-0 py-0.5 px-2 select-none"
+                className="text-[9px] text-zinc-400 hover:text-zinc-600 bg-transparent border-0 p-1 select-none"
               >
-                Derechos reservados
+                © Privado
               </button>
             </div>
           )}
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[10px] font-black uppercase">
-            <span>🇨🇴</span> Acceso Web + Video Bienvenida
-          </div>
-          
-          <div className="text-xl font-black text-amber-300">
-            $35.000 COP <span className="text-xs font-bold text-slate-400">($10 USD)</span>
+
+          <div className="mx-auto w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-rose-500 to-pink-500 shadow-md">
+            <img
+              src={creator.avatar || 'https://i.ibb.co/KS16WTg/live3d-73fe0d151f1a2cdd658d4e9e2245f583-1.jpg'}
+              alt={creator.name}
+              className="w-full h-full object-cover rounded-full"
+            />
           </div>
 
-          <div className="p-2.5 rounded-2xl bg-black/45 border border-purple-400/35 text-left space-y-1.5 my-1">
-            <div className="flex items-start gap-1.5 text-[11px] text-zinc-200 leading-snug font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-              <span><strong className="text-white">Tu pago incluye:</strong> Video sensual de bienvenida exclusivo 💋</span>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider">
+              <span>🇨🇴</span> Acceso Exclusivo Colombia
             </div>
-            <div className="flex items-start gap-1.5 text-[11px] text-pink-200 leading-snug font-bold">
-              <Gift className="w-3.5 h-3.5 text-pink-400 shrink-0 mt-0.5" />
-              <span><strong className="text-amber-300">Elige 1 video del catálogo:</strong> Al ingresar podrás elegir cualquier video disponible de $35.000 COP incluido con tu entrada para recibirlo en Telegram.</span>
-            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mt-2">
+              $35.000 COP <span className="text-xs font-semibold text-zinc-400">($10 USD)</span>
+            </h2>
+            <p className="text-xs text-zinc-500 mt-0.5">@{creator.handle}</p>
           </div>
 
-          <p className="text-[10px] text-zinc-400 leading-tight">
-            Acceso al perfil exclusivo y catálogo de <strong className="text-zinc-200">@{creator.handle}</strong>.
-          </p>
+          {/* Beneficios incluidos limpios */}
+          <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-left space-y-2 text-xs">
+            <div className="flex items-center gap-2 text-zinc-800 font-semibold">
+              <Sparkles className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>Video sensual de bienvenida exclusivo 💋</span>
+            </div>
+            <div className="flex items-center gap-2 text-rose-600 font-bold">
+              <Gift className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>+ 1 video de $35.000 COP incluido a tu elección</span>
+            </div>
+          </div>
         </div>
 
-        {/* Selector Compacto de Pestañas de Pago */}
-        <div className="p-4 space-y-3 text-left">
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/40 border border-white/10 rounded-xl">
+        {/* Pestañas de Pago Limpias */}
+        <div className="p-5 sm:p-6 space-y-4 text-left">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-100 rounded-2xl">
             <button
               type="button"
               onClick={() => setActivePaymentTab('mercadopago')}
-              className={`py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activePaymentTab === 'mercadopago'
-                  ? 'bg-sky-600 text-white shadow'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-white text-sky-600 shadow-sm border border-zinc-200/60'
+                  : 'text-zinc-500 hover:text-zinc-900'
               }`}
             >
               <CreditCard className="w-3.5 h-3.5" /> Mercado Pago
@@ -149,94 +157,98 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
             <button
               type="button"
               onClick={() => setActivePaymentTab('nequi')}
-              className={`py-2 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 activePaymentTab === 'nequi'
-                  ? 'bg-purple-600 text-white shadow'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-white text-purple-600 shadow-sm border border-zinc-200/60'
+                  : 'text-zinc-500 hover:text-zinc-900'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" /> Nequi Bre-B
             </button>
           </div>
 
-          {/* Contenido Pestaña 1: Mercado Pago */}
           {activePaymentTab === 'mercadopago' && (
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-3">
               <button
-                onClick={handleMercadoPagoPay}
+                id="pay-colombia-mp-button"
+                type="button"
                 disabled={isLoadingMp}
-                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                onClick={handleMercadoPagoPay}
+                className="w-full py-4 px-5 rounded-2xl bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-extrabold text-sm shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
               >
-                {isLoadingMp ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                <span>Pagar $35.000 COP con Mercado Pago</span>
+                {isLoadingMp ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <span>Conectando con Mercado Pago...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>PAGAR $35.000 COP CON MERCADO PAGO</span>
+                  </>
+                )}
               </button>
-              <p className="text-[10px] text-center text-sky-300/80 font-medium">
-                ⚡ Desbloqueo automático inmediato al pagar
-              </p>
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 text-center font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Desbloqueo automático inmediato al pagar · PSE, Nequi y Tarjetas</span>
+              </div>
             </div>
           )}
 
-          {/* Contenido Pestaña 2: Nequi / Bre-B */}
           {activePaymentTab === 'nequi' && (
-            <div className="space-y-2.5 pt-1">
-              {/* Datos Nequi Bre-B */}
-              <div className="bg-black/50 border border-purple-500/30 rounded-xl p-2.5 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="text-[10px] font-bold text-purple-300 uppercase">Llave Bre-B:</div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-mono font-bold text-amber-300">@NEQUIANG05606</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('@NEQUIANG05606', 'breb')}
-                      className="px-2 py-0.5 bg-purple-600 text-white text-[10px] font-bold rounded hover:bg-purple-500 transition-all"
-                    >
-                      {copiedField === 'breb' ? '¡Copiado!' : 'Copiar 📋'}
-                    </button>
-                  </div>
+            <div className="space-y-3">
+              <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 space-y-2 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-zinc-600 font-medium">Llave Bre-B Nequi:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('@NEQUIANG05606', 'nequi_key')}
+                    className="font-mono font-bold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-200 flex items-center gap-1 text-[11px] cursor-pointer"
+                  >
+                    @NEQUIANG05606
+                    <span>{copiedField === 'nequi_key' ? '✓' : '📋'}</span>
+                  </button>
                 </div>
-
-                <div className="flex items-center justify-between text-[10px] border-t border-white/5 pt-1.5">
-                  <span className="text-zinc-400">Titular:</span>
-                  <span className="font-semibold text-white">Angie milena Guzman Patiño</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-zinc-600 font-medium">Monto exacto:</span>
+                  <span className="font-bold text-zinc-900">$35.000 COP</span>
                 </div>
               </div>
 
-              {/* Input Contacto */}
-              <div className="space-y-1">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+                  Tu usuario de Telegram o WhatsApp (para enviarte el acceso):
+                </label>
                 <input
                   type="text"
                   value={contactInfo}
-                  onChange={e => { setContactInfo(e.target.value); setContactError(''); }}
-                  placeholder="Tu WhatsApp o Telegram (opcional)"
-                  className="w-full bg-black/60 border border-purple-500/40 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-400"
+                  onChange={(e) => setContactInfo(e.target.value)}
+                  placeholder="@tu_usuario o +57300..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-purple-500"
                 />
-                {contactError && (
-                  <p className="text-[10px] text-red-400 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 shrink-0" /> {contactError}
-                  </p>
-                )}
               </div>
 
               <button
+                id="submit-nequi-telegram-button"
+                type="button"
                 onClick={handleNequiTelegramSubmit}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full py-3.5 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-purple-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5 text-white" />
-                <span>Enviar Comprobante a Telegram</span>
+                <Send className="w-4 h-4" />
+                <span>ENVIAR COMPROBANTE POR TELEGRAM</span>
               </button>
-
               {submittedNequi && (
-                <div className="p-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold text-center flex items-center justify-center gap-1">
-                  <CheckCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-                  <span>Enviado. En breve se aprobará tu acceso.</span>
-                </div>
+                <p className="text-center text-xs text-emerald-600 font-semibold">
+                  ✓ Comprobante enviado. Al verificar se desbloqueará tu tienda automáticamente.
+                </p>
               )}
             </div>
           )}
-        </div>
 
-        <div className="py-2 px-4 bg-black/60 border-t border-white/5 text-[9px] text-zinc-500">
-          Chat directo Telegram @{TELEGRAM_USER}
+          <div className="pt-2 border-t border-zinc-100 flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
+            <ShieldCheck className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Pago seguro y confidencial</span>
+          </div>
         </div>
       </div>
     </div>

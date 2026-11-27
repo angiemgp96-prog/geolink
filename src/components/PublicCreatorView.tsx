@@ -317,7 +317,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#030712] text-zinc-100 font-sans pb-24 selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-[#f8fafc] text-zinc-900 font-sans pb-24 selection:bg-rose-500 selection:text-white">
       {/* CUBIERTA DEL BESO CON EFECTO DE ZOOM (0.5s) */}
       {showKiss && (
         <div className={`fixed inset-0 z-50 bg-[#030712] flex items-center justify-center transition-opacity duration-350 ${isKissFading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
@@ -352,14 +352,14 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
       {/* CONTAINER PRINCIPAL (PRIORIDAD TIENDA AL INICIAR) */}
       <div className="max-w-3xl mx-auto px-2.5 sm:px-6 relative z-10 -mt-10 sm:-mt-20">
-        <div className="bg-slate-950/85 backdrop-blur-xl border border-white/10 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 text-center space-y-2 sm:space-y-4 shadow-2xl">
+        <div className="bg-white border border-zinc-200/80 rounded-3xl p-4 sm:p-7 text-center space-y-3 sm:space-y-4 shadow-sm">
           
           {/* Selector de Idioma */}
           <div className="flex justify-end">
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value as SupportedLanguage)}
-              className="bg-slate-900/90 text-xs font-bold text-indigo-300 border border-indigo-500/30 rounded-xl px-2.5 py-1 outline-none cursor-pointer"
+              className="bg-zinc-100 text-xs font-bold text-zinc-700 border border-zinc-200 rounded-xl px-3 py-1 outline-none cursor-pointer hover:bg-zinc-200"
             >
               <option value="es">🇪🇸 ES</option>
               <option value="en">🇺🇸 EN</option>
@@ -406,34 +406,30 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
           )}
 
-          {/* Avatar creador (Protegido contra clics, arrastrado y descargas) */}
+          {/* Avatar creador corregido (Badge libre sin cortarse) */}
           <div
-            className="relative mx-auto w-14 h-14 sm:w-28 sm:h-28 rounded-full p-0.5 sm:p-1 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-xl shadow-indigo-500/20 -mt-10 sm:-mt-20 select-none overflow-hidden"
+            className="relative mx-auto w-20 h-20 sm:w-28 sm:h-28 -mt-12 sm:-mt-20 select-none"
             onContextMenu={(e) => e.preventDefault()}
           >
-            <img
-              src={creator.avatar || 'https://i.ibb.co/KS16WTg/live3d-73fe0d151f1a2cdd658d4e9e2245f583-1.jpg'}
-              alt={creator.name}
-              draggable="false"
-              fetchPriority="high"
-              loading="eager"
-              decoding="async"
-              onError={(e) => {
-                if (e.currentTarget.src !== 'https://i.postimg.cc/ZYGVK9h0/magnific-quita-el-tatuaje-dela-esp-Pi72JNz42C.png') {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = 'https://i.ibb.co/KS16WTg/live3d-73fe0d151f1a2cdd658d4e9e2245f583-1.jpg';
-                }
-              }}
-              onContextMenu={(e) => e.preventDefault()}
-              className="w-full h-full object-cover rounded-full border-2 border-[#030712] pointer-events-none select-none"
-            />
-            {/* Capa protectora transparente e invisible sobre el avatar */}
-            <div
-              className="absolute inset-0 z-20 rounded-full bg-transparent select-none cursor-default"
-              onContextMenu={(e) => e.preventDefault()}
-            />
+            <div className="w-full h-full rounded-full p-1 bg-gradient-to-tr from-rose-500 to-pink-500 shadow-lg overflow-hidden">
+              <img
+                src={creator.avatar || 'https://i.ibb.co/KS16WTg/live3d-73fe0d151f1a2cdd658d4e9e2245f583-1.jpg'}
+                alt={creator.name}
+                draggable="false"
+                fetchPriority="high"
+                loading="eager"
+                decoding="async"
+                onError={(e) => {
+                  if (e.currentTarget.src !== 'https://i.postimg.cc/ZYGVK9h0/magnific-quita-el-tatuaje-dela-esp-Pi72JNz42C.png') {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://i.ibb.co/KS16WTg/live3d-73fe0d151f1a2cdd658d4e9e2245f583-1.jpg';
+                  }
+                }}
+                className="w-full h-full object-cover rounded-full pointer-events-none select-none"
+              />
+            </div>
             {creator.badge && (
-              <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-extrabold uppercase px-3 py-0.5 rounded-full shadow-md whitespace-nowrap border border-indigo-400/30 z-30">
+              <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-rose-600 text-white text-[10px] sm:text-[11px] font-black uppercase px-3.5 py-0.5 rounded-full shadow-md whitespace-nowrap border-2 border-white z-30 tracking-wider">
                 {creator.badge}
               </span>
             )}
@@ -441,15 +437,15 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
           {/* Nombre & Handle */}
           <div>
-            <div className="flex items-center justify-center gap-1 text-base sm:text-2xl font-black text-white">
+            <div className="flex items-center justify-center gap-1.5 text-xl sm:text-2xl font-black text-zinc-900 mt-2">
               <span>{creator.name}</span>
               <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0 fill-indigo-400/20" />
             </div>
-            <p className="text-xs text-indigo-400 font-medium mt-0.5">@{creator.handle}</p>
+            <p className="text-xs text-rose-600 font-bold mt-0.5">@{creator.handle}</p>
           </div>
 
           {/* Bio */}
-          <p className="text-[10px] sm:text-sm text-zinc-300 max-w-lg mx-auto leading-tight line-clamp-1 sm:line-clamp-none">
+          <p className="text-xs sm:text-sm text-zinc-600 max-w-lg mx-auto leading-relaxed">
             {creator.bio}
           </p>
 
@@ -476,12 +472,12 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     }));
                   } catch {}
                 }}
-                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-rose-500/30 hover:border-rose-500/60 text-white transition-all cursor-pointer group shadow-sm"
+                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-white hover:bg-rose-50/40 border border-zinc-200 hover:border-rose-300 text-zinc-900 shadow-sm transition-all cursor-pointer group shadow-sm"
               >
                 <div className="flex items-center gap-3 text-left">
                   <span className="text-xl">💋</span>
                   <div>
-                    <div className="text-xs sm:text-sm font-bold text-white group-hover:text-rose-200 transition-colors">
+                    <div className="text-xs sm:text-sm font-bold text-zinc-900 group-hover:text-rose-600 transition-colors">
                       Chat Privado 1 a 1 · Conóceme
                     </div>
                     <div className="text-[10px] sm:text-xs text-zinc-400">
@@ -517,12 +513,12 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     }));
                   } catch {}
                 }}
-                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-amber-500/30 hover:border-amber-500/60 text-white transition-all cursor-pointer group shadow-sm"
+                className="w-full flex items-center justify-between px-4 sm:px-5 py-3 rounded-2xl bg-white hover:bg-amber-50/40 border border-zinc-200 hover:border-amber-300 text-zinc-900 shadow-sm transition-all cursor-pointer group shadow-sm"
               >
                 <div className="flex items-center gap-3 text-left">
                   <span className="text-xl">👑</span>
                   <div>
-                    <div className="text-xs sm:text-sm font-bold text-white group-hover:text-amber-200 transition-colors">
+                    <div className="text-xs sm:text-sm font-bold text-zinc-900 group-hover:text-amber-600 transition-colors">
                       Pase VIP Total Permanente
                     </div>
                     <div className="text-[10px] sm:text-xs text-zinc-400">
@@ -542,7 +538,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
           {/* Franja intuitiva sobre entrega y confidencialidad */}
           <div className="pt-2 max-w-lg mx-auto w-full">
-            <div className="px-3.5 py-2 rounded-xl bg-zinc-900/60 border border-white/5 flex items-center justify-center gap-2 text-[11px] text-zinc-300 text-center font-medium">
+            <div className="px-3.5 py-2 rounded-xl bg-white border border-zinc-200/80 shadow-sm flex items-center justify-center gap-2 text-[11px] text-zinc-600 text-center font-medium">
               <Lock className="w-3 h-3 text-rose-400 shrink-0" />
               <span>Pago 100% discreto · Al pagar recibes tu contenido en privado o pides tu fantasía personalizada 💋</span>
             </div>
@@ -557,15 +553,15 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
         <div className="space-y-4 pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-indigo-400" />
                 <span>{isOutsideColombia ? t.storeSectionTitleInt : t.storeSectionTitle}</span>
               </h2>
-              <p className="text-xs text-zinc-300 mt-0.5">{isOutsideColombia ? t.storeSectionSubInt : t.storeSectionSub}</p>
+              <p className="text-xs text-zinc-500 mt-0.5">{isOutsideColombia ? t.storeSectionSubInt : t.storeSectionSub}</p>
             </div>
 
             {/* Filtros */}
-            <div className="flex items-center gap-1.5 bg-slate-900/90 border border-white/10 p-1 rounded-xl">
+            <div className="flex items-center gap-1.5 bg-zinc-100 border border-zinc-200/80 p-1 rounded-2xl">
               <button
                 onClick={() => setFilterType('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${filterType === 'all' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-400 hover:text-white'}`}
@@ -589,7 +585,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
           {/* Notificación limpia de regalo incluido para Colombia */}
           {isColombia && !hasClaimedFreeItem && (
-            <div className="px-4 py-2.5 rounded-xl bg-zinc-900/80 border border-emerald-500/30 flex items-center justify-between text-xs text-zinc-200">
+            <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-900">
               <div className="flex items-center gap-2">
                 <Gift className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Tienes <strong>1 contenido gratis</strong> incluido con tu entrada</span>
@@ -669,7 +665,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   className={`rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 flex flex-col group shadow-xl hover:-translate-y-1 cursor-pointer ${
                     isUnlocked
                       ? 'bg-gradient-to-b from-sky-950/60 to-slate-950 border-2 border-sky-500/60 hover:border-sky-400 shadow-sky-500/25'
-                      : 'bg-slate-900/80 border border-white/10 hover:border-indigo-500/40'
+                      : 'bg-white border border-zinc-200/80 hover:border-rose-400 shadow-sm hover:shadow-md'
                   }`}
                 >
                   {/* Image Preview */}
@@ -772,12 +768,12 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3">
                     <div>
                       <h3 className={`font-extrabold text-xs sm:text-base line-clamp-1 transition-colors ${
-                        isUnlocked ? 'text-sky-300 group-hover:text-sky-200' : 'text-white group-hover:text-indigo-300'
+                        isUnlocked ? 'text-sky-300 group-hover:text-sky-200' : 'text-zinc-900 group-hover:text-rose-600'
                       }`}>
                         {item.title}
                       </h3>
                       {item.description && (
-                        <p className="text-[10px] sm:text-xs text-zinc-400 line-clamp-1 sm:line-clamp-2 mt-0.5 sm:mt-1 leading-relaxed">
+                        <p className="text-[10px] sm:text-xs text-zinc-500 line-clamp-1 sm:line-clamp-2 mt-0.5 sm:mt-1 leading-relaxed">
                           {item.description}
                         </p>
                       )}
@@ -786,7 +782,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
 
                     {/* Meta Info & Price */}
-                    <div className="pt-1.5 sm:pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-0">
+                    <div className="pt-2 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-0">
                       <div className="text-left">
                         <div className="text-[9px] sm:text-[10px] text-zinc-400 font-medium">
                           {isUnlocked ? 'Estado:' : 'Precio:'}
@@ -798,7 +794,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                             </span>
                           ) : (
                             <>
-                              <span className="text-sm sm:text-lg font-black text-amber-300">
+                              <span className="text-sm sm:text-lg font-black text-zinc-900">
                                 {prices.hasDiscount ? prices.discountedFormatted : prices.originalFormatted}
                               </span>
                               {prices.hasDiscount && (
