@@ -550,7 +550,7 @@ export const UsaOnlyFansView: React.FC<UsaOnlyFansViewProps> = ({
                       e.currentTarget.src = card.fallbackSrc;
                     }
                   }}
-                  className="w-full h-full object-cover blur-[11px] scale-110 opacity-75 group-hover:scale-115 transition-transform duration-500"
+                  className="w-full h-full object-cover blur-[2px] opacity-90 group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col items-center justify-between p-2 text-center">
                   <span className="mt-auto mb-auto w-8 h-8 rounded-full bg-[#00AFF0]/85 border border-white/40 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">

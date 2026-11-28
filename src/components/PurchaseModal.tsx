@@ -445,7 +445,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                     e.currentTarget.src = FALLBACK_POSTIMG_MAP[item.id];
                   }
                 }}
-                className="w-full h-full object-cover blur-lg opacity-40 scale-110"
+                className="w-full h-full object-cover blur-[2px] opacity-90 scale-102"
               />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
                 <div className="w-10 h-10 rounded-full bg-indigo-600/30 border border-indigo-400/60 flex items-center justify-center backdrop-blur-md">

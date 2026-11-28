@@ -620,7 +620,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                         }
                       }}
                       className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                        !isUnlocked ? 'blur-[12px] scale-110 opacity-70' : 'opacity-100 blur-none'
+                        !isUnlocked ? 'blur-[2px] scale-102 opacity-95' : 'opacity-100 blur-none'
                       }`}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
