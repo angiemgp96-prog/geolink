@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye } from 'lucide-react';
+import { Play, Share2, Check, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye } from 'lucide-react';
 import { CreatorProfile, MediaItem, CustomLink } from '../types';
 import { detectLanguage, TRANSLATIONS, SupportedLanguage } from '../data/translations';
 import { api } from '../services/api';
@@ -122,6 +122,31 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   }, []);
 
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+
+  const handleShareItem = (itemId: string) => {
+    try {
+      const origin = window.location.origin;
+      const pathname = window.location.pathname;
+      const shareUrl = `${origin}${pathname}?media=${encodeURIComponent(itemId)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareUrl;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopiedShareId(itemId);
+      setTimeout(() => {
+        setCopiedShareId(prev => (prev === itemId ? null : prev));
+      }, 2000);
+    } catch (err) {
+      console.warn('Error sharing item:', err);
+    }
+  };
   const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
     try {
       // 1. Si ya reclamó su contenido gratis, bloquear
@@ -837,6 +862,31 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                                 <span>{t.buyBtn}</span>
                               </>
                             )}
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Botón de Compartir Enlace Directo */}
+                    <div className="pt-2 border-t border-zinc-100 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleShareItem(item.id);
+                        }}
+                        className="w-full py-1.5 px-3 rounded-xl bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 border border-zinc-200/80 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                        title="Copiar enlace directo de este contenido"
+                      >
+                        {copiedShareId === item.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span className="text-emerald-700 font-extrabold">¡Enlace copiado! 📋</span>
+                          </>
+                        ) : (
+                          <>
+                            <Share2 className="w-3.5 h-3.5 text-zinc-500" />
+                            <span>Compartir</span>
                           </>
                         )}
                       </button>

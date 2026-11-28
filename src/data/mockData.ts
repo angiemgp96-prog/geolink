@@ -11,7 +11,7 @@ export const INITIAL_CREATORS: CreatorProfile[] = [
     banner: 'https://i.ibb.co/p6ZJW8Wk/live3d-c570916489c4d38dcd714bf281e9e460.jpg',
     themeColor: 'from-pink-600 via-purple-600 to-indigo-700',
     badge: 'TOP 0.1% CREATOR',
-    blockedCountries: ['ES'], // Blocks Spain by default for demonstration
+    blockedCountries: ['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB'], // Bloqueo permanente ES, Venezuela, Brasil y Medio Oriente
     blockedMessage: '⛔ Contenido no disponible en tu ubicación geográfica por privacidad de la creadora.',
     whatsappNumber: '+5491155443322',
     createdAt: new Date().toISOString(),

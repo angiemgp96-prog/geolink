@@ -62,6 +62,39 @@ export default function App() {
   const [selectedMediaForPurchase, setSelectedMediaForPurchase] = useState<MediaItem | null>(null);
   const [pendingStripePayment, setPendingStripePayment] = useState<PendingStripePayment | null>(null);
 
+  // Auto-abrir modal de compra si se ingresa con enlace directo ?media=<id> o ?item=<id>
+  useEffect(() => {
+    if (!isAppReady || !mediaItems || mediaItems.length === 0) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get('media') || params.get('item');
+      if (targetId) {
+        if (targetId === 'acceso_full_cat_actual' || targetId === 'vip' || targetId === 'full') {
+          const fullItem: MediaItem = {
+            id: 'acceso_full_cat_actual',
+            creatorId: currentCreator.id,
+            creatorHandle: currentCreator.handle,
+            title: 'Acceso Total a Contenidos VIP',
+            description: 'Acceso ilimitado a todos los videos y fotos exclusivos',
+            type: 'bundle',
+            price: 50,
+            currency: 'USD',
+            previewUrl: currentCreator.avatar,
+            downloadUrl: currentCreator.avatar,
+            isFeatured: true,
+            createdAt: new Date().toISOString()
+          };
+          setSelectedMediaForPurchase(fullItem);
+          return;
+        }
+        const found = mediaItems.find(m => String(m.id) === String(targetId));
+        if (found) {
+          setSelectedMediaForPurchase(found);
+        }
+      }
+    } catch {}
+  }, [isAppReady, mediaItems]);
+
   const checkAndOpenPendingStripePayment = async () => {
     // Si la persona ya cerró o descartó el modal en esta sesión, no volver a abrir hasta recargar
     try {
@@ -637,7 +670,8 @@ export default function App() {
                     isStoreAlreadyUnlocked = localStorage.getItem('geolink_usa_store_unlocked') === 'true' || localStorage.getItem('geolink_colombia_page_unlocked') === 'true';
                   } catch {}
 
-                  if (!isAdminLoggedIn && !window.location.search.includes('admin') && !hasManualAccessLink && !isStoreAlreadyUnlocked && !isUsaStoreUnlocked && !isColombiaPageUnlocked) {
+                  const hasDirectMediaLink = currentParams.has('media') || currentParams.has('item');
+                  if (!isAdminLoggedIn && !window.location.search.includes('admin') && !hasManualAccessLink && !hasDirectMediaLink && !isStoreAlreadyUnlocked && !isUsaStoreUnlocked && !isColombiaPageUnlocked) {
                     const toParam = (currentParams.get('to') || '').toLowerCase();
                     if (toParam === 'onlyfans' || toParam === 'of' || toParam === 'only') {
                       window.location.replace('https://onlyfans.com/angeline_le');
@@ -718,7 +752,17 @@ export default function App() {
       {selectedMediaForPurchase && (
         <PurchaseModal
           item={selectedMediaForPurchase}
-          onClose={() => setSelectedMediaForPurchase(null)}
+          onClose={() => {
+            setSelectedMediaForPurchase(null);
+            try {
+              const url = new URL(window.location.href);
+              if (url.searchParams.has('media') || url.searchParams.has('item')) {
+                url.searchParams.delete('media');
+                url.searchParams.delete('item');
+                window.history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
+              }
+            } catch {}
+          }}
           onPurchaseSuccess={(record) => {
             if (record && record.token) {
               addUnlockedToken(record.token);

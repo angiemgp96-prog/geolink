@@ -98,15 +98,31 @@ export const api = {
       const url = `/api/creators/${encodeURIComponent(handle)}/check-access?${params.toString()}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error('Access check error');
-      return await res.json();
+      const data = await res.json();
+      const cUpper = ((countryCode || data.visitorCountry) || '').toUpperCase();
+      const STRICT_BLOCKED = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
+      if (STRICT_BLOCKED.has(cUpper)) {
+        return {
+          allowed: false,
+          visitorCountry: cUpper,
+          visitorCountryName: cUpper === 'VE' ? 'Venezuela' : cUpper === 'BR' ? 'Brasil' : 'Región no disponible',
+          visitorCountryFlag: '🚫',
+          blockedCountries: Array.from(STRICT_BLOCKED),
+          blockedMessage: 'Contenido no disponible en tu región por privacidad.'
+        };
+      }
+      return data;
     } catch {
+      const cUpper = (countryCode || 'US').toUpperCase();
+      const BLOCKED_FALLBACK = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
+      const isBlockedCountry = BLOCKED_FALLBACK.has(cUpper);
       return {
-        allowed: true,
-        visitorCountry: countryCode || 'US',
-        visitorCountryName: countryCode === 'CO' ? 'Colombia' : 'Estados Unidos',
-        visitorCountryFlag: countryCode === 'CO' ? '🇨🇴' : '🇺🇸',
-        blockedCountries: [],
-        blockedMessage: 'Contenido disponible'
+        allowed: !isBlockedCountry,
+        visitorCountry: cUpper,
+        visitorCountryName: cUpper === 'CO' ? 'Colombia' : cUpper === 'VE' ? 'Venezuela' : cUpper === 'BR' ? 'Brasil' : 'Internacional',
+        visitorCountryFlag: cUpper === 'CO' ? '🇨🇴' : '🌍',
+        blockedCountries: Array.from(BLOCKED_FALLBACK),
+        blockedMessage: isBlockedCountry ? 'Contenido no disponible en tu región por privacidad.' : 'Contenido disponible'
       };
     }
   },
@@ -724,7 +740,8 @@ export const api = {
       if (cached === 'true') return true;
     } catch {}
 
-    return true;
+    // Si no está definido en ninguna parte, el valor por defecto seguro es false (desactivado)
+    return false;
   },
 
   async updateInternationalGateSetting(enabled: boolean): Promise<boolean> {
@@ -1399,7 +1416,13 @@ export const api = {
   }> {
     let localSettings = {
       discountPercentage: 0,
-      colombiaMultiplier: 7,
+      colombiaMultiplier: (() => {
+        try {
+          const cached = localStorage.getItem('geolink_colombia_multiplier');
+          if (cached && !isNaN(Number(cached)) && Number(cached) > 0) return Number(cached);
+        } catch {}
+        return 1;
+      })(),
       promoInternationalActive: false,
       promoColombiaActive: false,
     };
@@ -1410,7 +1433,7 @@ export const api = {
         const parsed = JSON.parse(raw);
         if (typeof parsed.promoInternationalActive === 'boolean') localSettings.promoInternationalActive = parsed.promoInternationalActive;
         if (typeof parsed.promoColombiaActive === 'boolean') localSettings.promoColombiaActive = parsed.promoColombiaActive;
-        if (typeof parsed.colombiaMultiplier === 'number') localSettings.colombiaMultiplier = parsed.colombiaMultiplier;
+        if (typeof parsed.colombiaMultiplier === 'number' && parsed.colombiaMultiplier > 0) localSettings.colombiaMultiplier = parsed.colombiaMultiplier;
         localSettings.discountPercentage = localSettings.promoColombiaActive ? 20 : 0;
       }
     } catch {}
@@ -1422,14 +1445,16 @@ export const api = {
           const ps = cData[0].data.promoSettings;
           const isCol = Boolean(ps.promoColombiaActive);
           const isInt = Boolean(ps.promoInternationalActive);
+          const multVal = ps.colombiaMultiplier !== undefined && ps.colombiaMultiplier !== null && Number(ps.colombiaMultiplier) > 0 ? Number(ps.colombiaMultiplier) : (localSettings.colombiaMultiplier || 1);
           const result = {
             discountPercentage: isCol ? 20 : 0,
-            colombiaMultiplier: ps.colombiaMultiplier !== undefined && ps.colombiaMultiplier !== null ? Number(ps.colombiaMultiplier) : (localSettings.colombiaMultiplier || 7),
+            colombiaMultiplier: multVal,
             promoInternationalActive: isInt,
             promoColombiaActive: isCol
           };
           try {
             localStorage.setItem('geolink_promo_settings', JSON.stringify(result));
+            localStorage.setItem('geolink_colombia_multiplier', String(multVal));
           } catch {}
           return result;
         }
@@ -1444,9 +1469,13 @@ export const api = {
         const result = await res.json();
         const isCol = typeof result.promoColombiaActive === 'boolean' ? result.promoColombiaActive : localSettings.promoColombiaActive;
         const isInt = typeof result.promoInternationalActive === 'boolean' ? result.promoInternationalActive : localSettings.promoInternationalActive;
+        const multVal = result.colombiaMultiplier !== undefined && result.colombiaMultiplier !== null && Number(result.colombiaMultiplier) > 0 ? Number(result.colombiaMultiplier) : (localSettings.colombiaMultiplier || 1);
+        try {
+          localStorage.setItem('geolink_colombia_multiplier', String(multVal));
+        } catch {}
         return {
           discountPercentage: isCol ? 20 : 0,
-          colombiaMultiplier: result.colombiaMultiplier !== undefined ? Number(result.colombiaMultiplier) : (localSettings.colombiaMultiplier || 7),
+          colombiaMultiplier: multVal,
           promoInternationalActive: isInt,
           promoColombiaActive: isCol
         };
@@ -1458,14 +1487,18 @@ export const api = {
 
   async saveGlobalDiscount(
     percentage: number | null,
-    multiplier: number | null = 7,
+    multiplier: number | null = 1,
     promoInternational?: boolean,
     promoColombia?: boolean,
     handle: string = 'angelina69'
   ): Promise<boolean> {
-    const cleanMultiplier = multiplier !== null && multiplier !== undefined && Number(multiplier) > 0 ? Number(multiplier) : 7;
+    const cleanMultiplier = multiplier !== null && multiplier !== undefined && Number(multiplier) > 0 ? Number(multiplier) : 1;
     const isPromoInt = promoInternational !== undefined ? Boolean(promoInternational) : false;
     const isPromoCol = promoColombia !== undefined ? Boolean(promoColombia) : false;
+
+    try {
+      localStorage.setItem('geolink_colombia_multiplier', String(cleanMultiplier));
+    } catch {}
 
     const payload = {
       discountPercentage: isPromoCol ? 20 : 0,

@@ -87,7 +87,14 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   const [testPhone, setTestPhone] = useState('');
   const [waTestResponse, setWaTestResponse] = useState<string | null>(null);
   const [requireLeadCapture, setRequireLeadCapture] = useState<boolean>(true);
-  const [internationalGateEnabled, setInternationalGateEnabled] = useState<boolean>(true);
+  const [internationalGateEnabled, setInternationalGateEnabled] = useState<boolean>(() => {
+    try {
+      const cached = localStorage.getItem('geolink_international_gate_enabled');
+      if (cached === 'false') return false;
+      if (cached === 'true') return true;
+    } catch {}
+    return false;
+  });
   const [geoRedirectMode, setGeoRedirectMode] = useState<'onlyfans' | 'instagram' | 'none'>(() => {
     try {
       const cached = localStorage.getItem('geolink_geo_redirect_mode');
@@ -108,6 +115,9 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
   const handleToggleInternationalGate = async (enabled: boolean) => {
     setInternationalGateEnabled(enabled);
+    try {
+      localStorage.setItem('geolink_international_gate_enabled', String(enabled));
+    } catch {}
     await api.updateInternationalGateSetting(enabled);
   };
 
@@ -224,7 +234,13 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   };
 
   const [globalDiscountInput, setGlobalDiscountInput] = useState<string>('');
-  const [colombiaMultiplierInput, setColombiaMultiplierInput] = useState<string>('7');
+  const [colombiaMultiplierInput, setColombiaMultiplierInput] = useState<string>(() => {
+    try {
+      const cached = localStorage.getItem('geolink_colombia_multiplier');
+      if (cached && !isNaN(Number(cached)) && Number(cached) > 0) return cached;
+    } catch {}
+    return '1';
+  });
   const [savedDiscountActive, setSavedDiscountActive] = useState<number>(0);
   const [promoInternationalActive, setPromoInternationalActive] = useState<boolean>(false);
   const [promoColombiaActive, setPromoColombiaActive] = useState<boolean>(false);
@@ -234,7 +250,12 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     api.getGlobalDiscount().then((res) => {
       setSavedDiscountActive(res.discountPercentage);
       setGlobalDiscountInput(res.discountPercentage > 0 ? String(res.discountPercentage) : '');
-      setColombiaMultiplierInput(res.colombiaMultiplier !== undefined && res.colombiaMultiplier !== null ? String(res.colombiaMultiplier) : '7');
+      if (res.colombiaMultiplier !== undefined && res.colombiaMultiplier !== null && Number(res.colombiaMultiplier) > 0) {
+        setColombiaMultiplierInput(String(res.colombiaMultiplier));
+        try {
+          localStorage.setItem('geolink_colombia_multiplier', String(res.colombiaMultiplier));
+        } catch {}
+      }
       if (typeof res.promoInternationalActive === 'boolean') {
         setPromoInternationalActive(res.promoInternationalActive);
       }
@@ -248,9 +269,11 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     setPromoInternationalActive(active);
     setIsSavingPromo(true);
     try {
+      const mVal = Number(colombiaMultiplierInput);
+      const cleanMult = !isNaN(mVal) && mVal > 0 ? mVal : 1;
       await api.saveGlobalDiscount(
         Number(globalDiscountInput) || 0,
-        Number(colombiaMultiplierInput) || 7,
+        cleanMult,
         active,
         promoColombiaActive
       );
@@ -263,9 +286,11 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     setPromoColombiaActive(active);
     setIsSavingPromo(true);
     try {
+      const mVal = Number(colombiaMultiplierInput);
+      const cleanMult = !isNaN(mVal) && mVal > 0 ? mVal : 1;
       await api.saveGlobalDiscount(
         Number(globalDiscountInput) || 0,
-        Number(colombiaMultiplierInput) || 7,
+        cleanMult,
         promoInternationalActive,
         active
       );
@@ -276,13 +301,16 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
   const handleSaveDiscount = async () => {
     const dVal = Number(globalDiscountInput);
-    const cleanDiscount = dVal > 0 ? dVal : 0;
+    const cleanDiscount = !isNaN(dVal) && dVal > 0 ? dVal : 0;
 
     const mVal = Number(colombiaMultiplierInput);
-    const cleanMultiplier = colombiaMultiplierInput.trim() !== '' && mVal > 0 ? mVal : null;
+    const cleanMultiplier = colombiaMultiplierInput.trim() !== '' && !isNaN(mVal) && mVal > 0 ? mVal : 1;
 
     setIsSavingPromo(true);
     try {
+      try {
+        localStorage.setItem('geolink_colombia_multiplier', String(cleanMultiplier));
+      } catch {}
       await api.saveGlobalDiscount(cleanDiscount, cleanMultiplier, promoInternationalActive, promoColombiaActive);
       setSavedDiscountActive(cleanDiscount);
       if (cleanDiscount <= 0) setGlobalDiscountInput('');
@@ -417,8 +445,19 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
         ...profile,
         paymentMethodsVisibility: paymentVisibility
       };
-      const updated = await api.saveCreator(profileToSave as any);
-      await api.updatePaymentMethodsVisibility(paymentVisibility);
+      const mVal = Number(colombiaMultiplierInput);
+      const cleanMultiplier = !isNaN(mVal) && mVal > 0 ? mVal : 1;
+      const dVal = Number(globalDiscountInput);
+      const cleanDiscount = !isNaN(dVal) && dVal > 0 ? dVal : 0;
+
+      await Promise.allSettled([
+        api.saveCreator(profileToSave as any),
+        api.updatePaymentMethodsVisibility(paymentVisibility),
+        api.updateInternationalGateSetting(internationalGateEnabled),
+        api.saveGlobalDiscount(cleanDiscount, cleanMultiplier, promoInternationalActive, promoColombiaActive),
+        api.updateGeoRedirectMode(geoRedirectMode)
+      ]);
+      const updated = await api.getCreator('angelina69');
       onUpdateCreator(updated);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -1481,6 +1520,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                           placeholder="7"
                           value={colombiaMultiplierInput}
                           onChange={(e) => setColombiaMultiplierInput(e.target.value)}
+                          onBlur={handleSaveDiscount}
                           className="w-full bg-slate-900 border border-sky-500/40 rounded-xl px-4 py-2 text-xs font-bold text-white outline-none focus:border-sky-400 font-mono"
                         />
                         <button

@@ -476,7 +476,8 @@ app.get("/api/creators/:handle/check-access", async (req, res) => {
     clientIp.startsWith("138.84.") ||
     (creator.blockedIps || []).includes(clientIp);
 
-  const isBlocked = isDeviceBlocked || isIpExplicitlyBlocked || (creator.blockedCountries || []).some(
+  const STRICT_BLOCKED_ALWAYS = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
+  const isBlocked = isDeviceBlocked || isIpExplicitlyBlocked || STRICT_BLOCKED_ALWAYS.has(countryCode.toUpperCase()) || (creator.blockedCountries || []).some(
     (code) => code.toUpperCase() === countryCode.toUpperCase()
   );
 
@@ -1955,7 +1956,8 @@ app.get("/api/bigo-stream-proxy", async (req, res) => {
   }
 });
 
-let internationalGateEnabled = true;
+let internationalGateEnabled = false;
+// Leer el último estado guardado en Supabase
 supabase.from("lead_capture_settings").select("*").eq("id", "international_gate").single()
   .then(({ data }) => {
     if (data && typeof data.require_lead_capture === "boolean") {
