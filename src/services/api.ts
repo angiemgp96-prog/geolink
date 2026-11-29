@@ -710,16 +710,17 @@ export const api = {
   async getInternationalGateSetting(): Promise<boolean> {
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('lead_capture_settings')
-          .select('require_lead_capture')
-          .eq('id', 'international_gate')
-          .limit(1);
-        if (!error && data && data.length > 0 && typeof data[0].require_lead_capture === 'boolean') {
+        const { data } = await supabase
+          .from('creators')
+          .select('data')
+          .eq('handle', 'angelina69')
+          .single();
+        if (data && data.data && typeof data.data.internationalGateEnabled === 'boolean') {
+          const val = data.data.internationalGateEnabled;
           try {
-            localStorage.setItem('geolink_international_gate_enabled', String(data[0].require_lead_capture));
+            localStorage.setItem('geolink_international_gate_enabled', String(val));
           } catch {}
-          return data[0].require_lead_capture;
+          return val;
         }
       } catch {}
     }
@@ -740,8 +741,7 @@ export const api = {
       if (cached === 'true') return true;
     } catch {}
 
-    // Si no está definido en ninguna parte, el valor por defecto seguro es false (desactivado)
-    return false;
+    return true;
   },
 
   async updateInternationalGateSetting(enabled: boolean): Promise<boolean> {
@@ -751,13 +751,15 @@ export const api = {
 
     if (isSupabaseConfigured()) {
       try {
-        await supabase.from('lead_capture_settings').upsert({
-          id: 'international_gate',
-          require_lead_capture: enabled,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id' });
+        const { data: rows } = await supabase.from('creators').select('id, data').eq('handle', 'angelina69');
+        if (rows && rows.length > 0) {
+          for (const r of rows) {
+            const updated = { ...(r.data || {}), internationalGateEnabled: enabled };
+            await supabase.from('creators').update({ data: updated }).eq('id', r.id);
+          }
+        }
       } catch (err) {
-        console.warn('Supabase international gate update warning:', err);
+        console.warn('Supabase creator international gate update warning:', err);
       }
     }
 

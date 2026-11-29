@@ -470,6 +470,15 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
 
             </div>
 
+            {/* Conversor Multimoneda estilo Stripe para fuera de Colombia */}
+            {!isColombia && (
+              <CurrencyDualDisplay
+                usdAmount={getFinalPriceNumber()}
+                countryCode={visitorCountry}
+                className="mb-3"
+              />
+            )}
+
             {errorMessage && (
               <div className="mb-4 p-3 rounded-xl bg-red-950/80 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMessage}</span>

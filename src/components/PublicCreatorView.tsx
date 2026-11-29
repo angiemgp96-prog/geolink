@@ -5,6 +5,7 @@ import { detectLanguage, TRANSLATIONS, SupportedLanguage } from '../data/transla
 import { api } from '../services/api';
 import { BigoHlsPlayer } from './BigoHlsPlayer';
 import { getStripePaymentUrl, getShiftedPromoPrice } from '../utils/stripeLinks';
+import { formatDualPrice } from '../utils/currencyConverter';
 
 interface PublicCreatorViewProps {
   creator: CreatorProfile;
@@ -765,6 +766,21 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                             </>
                           )}
                         </div>
+
+                        {/* Conversión multimoneda local para fuera de Colombia */}
+                        {isOutsideColombia && !isUnlocked && (
+                          (() => {
+                            const finalPriceUsd = prices.hasDiscount ? (promoInternationalActive ? getShiftedPromoPrice(item.price) : item.price) : item.price;
+                            const dual = formatDualPrice(finalPriceUsd, visitorCountry);
+                            if (dual.isUsdNative) return null;
+                            return (
+                              <div className="text-[10px] font-bold text-zinc-600 flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
+                                <span>{dual.flag}</span>
+                                <span>{dual.localFormatted}</span>
+                              </div>
+                            );
+                          })()
+                        )}
                       </div>
 
                       {/* Unlock Button */}

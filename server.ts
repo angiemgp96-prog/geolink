@@ -1956,12 +1956,12 @@ app.get("/api/bigo-stream-proxy", async (req, res) => {
   }
 });
 
-let internationalGateEnabled = false;
-// Leer el último estado guardado en Supabase
-supabase.from("lead_capture_settings").select("*").eq("id", "international_gate").single()
+let internationalGateEnabled = true;
+// Leer el estado guardado de forma permanente en la tabla creators de Supabase
+supabase.from("creators").select("data").eq("handle", "angelina69").single()
   .then(({ data }) => {
-    if (data && typeof data.require_lead_capture === "boolean") {
-      internationalGateEnabled = data.require_lead_capture;
+    if (data && data.data && typeof data.data.internationalGateEnabled === "boolean") {
+      internationalGateEnabled = data.data.internationalGateEnabled;
     }
   }).catch(() => {});
 
@@ -1974,11 +1974,13 @@ app.post("/api/settings/international-gate", async (req, res) => {
     const { internationalGateEnabled: enabled } = req.body;
     internationalGateEnabled = Boolean(enabled);
     try {
-      await supabase.from("lead_capture_settings").upsert({
-        id: "international_gate",
-        require_lead_capture: internationalGateEnabled,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
+      const { data: rows } = await supabase.from("creators").select("id, data").eq("handle", "angelina69");
+      if (rows && rows.length > 0) {
+        for (const r of rows) {
+          const updated = { ...(r.data || {}), internationalGateEnabled: internationalGateEnabled };
+          await supabase.from("creators").update({ data: updated }).eq("id", r.id);
+        }
+      }
     } catch {}
     res.json({ success: true, internationalGateEnabled });
   } catch (err: any) {

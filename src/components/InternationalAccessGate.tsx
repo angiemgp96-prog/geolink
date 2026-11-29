@@ -3,6 +3,7 @@ import { CreatorProfile } from '../types';
 import { api } from '../services/api';
 import { getStripePaymentUrl } from '../utils/stripeLinks';
 import { detectLanguage, SupportedLanguage } from '../data/translations';
+import { CurrencyDualDisplay } from './CurrencyDualDisplay';
 import { Lock, Sparkles, MessageCircle, CreditCard, Send, CheckCircle, ExternalLink, ShieldCheck, Flame, Gift } from 'lucide-react';
 
 interface InternationalAccessGateProps {
@@ -229,6 +230,12 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
           <div className="text-3xl font-black text-zinc-900 pt-0.5">
             $5.00 USD
           </div>
+
+          {/* Conversor Multimoneda estilo Stripe */}
+          <CurrencyDualDisplay
+            usdAmount={5}
+            countryCode={visitorCountryCode}
+          />
 
           {/* Beneficios incluidos limpios y directos */}
           <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-left space-y-2 my-1 text-xs">

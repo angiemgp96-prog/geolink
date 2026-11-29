@@ -118,7 +118,10 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     try {
       localStorage.setItem('geolink_international_gate_enabled', String(enabled));
     } catch {}
+    const updated = { ...creator, internationalGateEnabled: enabled };
+    onUpdateCreator(updated);
     await api.updateInternationalGateSetting(enabled);
+    await api.saveCreator(updated);
   };
 
   const handleSelectGeoRedirect = async (mode: 'onlyfans' | 'instagram' | 'none') => {
