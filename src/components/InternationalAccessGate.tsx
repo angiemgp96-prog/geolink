@@ -3,7 +3,7 @@ import { CreatorProfile } from '../types';
 import { api } from '../services/api';
 import { getStripePaymentUrl } from '../utils/stripeLinks';
 import { detectLanguage, SupportedLanguage } from '../data/translations';
-import { Lock, Sparkles, CreditCard, Send, CheckCircle, ExternalLink, ShieldCheck, Flame, Gift } from 'lucide-react';
+import { Lock, Sparkles, MessageCircle, CreditCard, Send, CheckCircle, ExternalLink, ShieldCheck, Flame, Gift } from 'lucide-react';
 
 interface InternationalAccessGateProps {
   creator: CreatorProfile;
@@ -19,6 +19,7 @@ const GATE_TEXTS: Record<SupportedLanguage, {
   subtitle: string;
   benefit1: string;
   benefit2: string;
+  benefit3: string;
   contactPlaceholder: string;
   payBtn: string;
   instantNote: string;
@@ -31,6 +32,7 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Entrada para explorar el perfil exclusivo y catálogo de',
     benefit1: 'Video explícito de bienvenida 💋',
     benefit2: 'Contenido explícito gratis a tu elección ($5 USD) 🎁',
+    benefit3: 'Mi contacto de chat privado 💬',
     contactPlaceholder: 'Tu WhatsApp o @Telegram (opcional)',
     payBtn: 'Pagar $5.00 USD para Ingresar',
     instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tu contenido',
@@ -43,6 +45,7 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Entry pass to explore the exclusive profile & store of',
     benefit1: 'Exclusive explicit welcome video 💋',
     benefit2: 'Free explicit content of your choice ($5 USD) 🎁',
+    benefit3: 'My private chat contact 💬',
     contactPlaceholder: 'Your WhatsApp or @Telegram (optional)',
     payBtn: 'Pay $5.00 USD to Enter',
     instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your content',
@@ -55,10 +58,11 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Entrada para explorar o perfil exclusivo e catálogo de',
     benefit1: 'Vídeo explícito de boas-vindas 💋',
     benefit2: 'Conteúdo explícito grátis à sua escolha ($5 USD) 🎁',
+    benefit3: 'Meu contato de chat privado 💬',
     contactPlaceholder: 'Seu WhatsApp ou @Telegram (opcional)',
     payBtn: 'Pagar $5.00 USD para Entrar',
     instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seu conteúdo',
-    sendReceiptBtn: 'Já paguei — Enviar Comprovante no Telegram',
+    sendReceiptBtn: 'Já paguei — Enviar Comprobante no Telegram',
     sentNotice: 'Ao concluir o pagamento e voltar, você receberá seu conteúdo no Telegram.',
     footerChat: 'Suporte direto no Telegram',
   },
@@ -67,6 +71,7 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Accès pour explorer le profil exclusif et la boutique de',
     benefit1: 'Vidéo explicite de bienvenue 💋',
     benefit2: 'Contenu explicite gratuit de votre choix (5 $ USD) 🎁',
+    benefit3: 'Mon contact de chat privé 💬',
     contactPlaceholder: 'Votre WhatsApp ou @Telegram (optionnel)',
     payBtn: 'Payer 5,00 $ USD pour Entrer',
     instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir votre contenu',
@@ -79,6 +84,7 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Zugangspass zum exklusiven Profil und Shop von',
     benefit1: 'Explizites Willkommensvideo 💋',
     benefit2: 'Gratis expliziter Inhalt deiner Wahl (5 $ USD) 🎁',
+    benefit3: 'Mein privater Chat-Kontakt 💬',
     contactPlaceholder: 'Dein WhatsApp oder @Telegram (optional)',
     payBtn: '5,00 $ USD zahlen & Eintreten',
     instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deinen Inhalt',
@@ -91,11 +97,12 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     subtitle: 'Ingresso per esplorare il profilo esclusivo e il catalogo di',
     benefit1: 'Video esplicito di benvenuto 💋',
     benefit2: 'Contenuto esplicito gratis a tua scelta ($5 USD) 🎁',
+    benefit3: 'Il mio contatto di chat privata 💬',
     contactPlaceholder: 'Il tuo WhatsApp o @Telegram (opzionale)',
     payBtn: 'Paga $5.00 USD per Entrare',
     instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per il tuo contenuto',
     sendReceiptBtn: 'Ho già pagato — Invia ricevuta su Telegram',
-    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenuto su Telegram.',
+    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenido su Telegram.',
     footerChat: 'Supporto directo su Telegram',
   },
 };
@@ -233,6 +240,10 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
               <span>{tx.benefit2}</span>
             </div>
+            <div className="flex items-center gap-2 text-indigo-600 font-semibold">
+              <MessageCircle className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span>{tx.benefit3}</span>
+            </div>
           </div>
 
           <p className="text-[10px] text-zinc-400 leading-tight">
@@ -257,7 +268,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             href={stripe5Url}
             target="_blank"
             rel="noreferrer"
-            onClick={handlePay10UsdClick}
+            onClick={handlePay5UsdClick}
             className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer border border-indigo-400/40 hover:scale-[1.01]"
           >
             <CreditCard className="w-4 h-4 text-white shrink-0" />

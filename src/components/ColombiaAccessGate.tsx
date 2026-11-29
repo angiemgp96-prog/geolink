@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CreatorProfile } from '../types';
 import { api } from '../services/api';
-import { ShieldCheck, CheckCircle, Send, Loader2, AlertCircle, CreditCard, Smartphone, Sparkles, Gift } from 'lucide-react';
+import { ShieldCheck, CheckCircle, Send, Loader2, AlertCircle, CreditCard, Smartphone, Sparkles, MessageCircle, Gift } from 'lucide-react';
 
 interface ColombiaAccessGateProps {
   creator: CreatorProfile;
@@ -136,6 +136,10 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
               <span>Contenido explícito gratis a tu elección ($35.000 COP) 🎁</span>
+            </div>
+            <div className="flex items-center gap-2 text-indigo-600 font-semibold">
+              <MessageCircle className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span>Mi contacto de chat privado 💬</span>
             </div>
           </div>
         </div>
