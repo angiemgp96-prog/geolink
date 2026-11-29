@@ -532,7 +532,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                 </div>
                 <div>
                   <div className="font-extrabold text-zinc-900 text-xs sm:text-sm">
-                    {isColombia
+                    {lang === 'es'
                       ? '🎁 Elige tu contenido explícito gratis incluido con tu entrada'
                       : '🎁 Pick your free explicit content included with your pass'}
                   </div>
@@ -549,23 +549,34 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     ) : (
                       (() => {
                         const dual5 = formatDualPrice(5, visitorCountry);
-                        return !dual5.isUsdNative ? (
+                        return lang === 'es' ? (
                           <span className="inline-flex items-center gap-1 flex-wrap">
-                            <span>Tap on your favorite from the store</span>
+                            <span>Toca en tu favorito del catálogo</span>
                             <span className="inline-flex items-center gap-1 font-bold">
-                              (<CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
-                              <span>{dual5.localFormatted}</span>
-                              <span>·</span>
+                              {!dual5.isUsdNative ? (
+                                <>
+                                  <CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
+                                  <span>{dual5.localFormatted}</span>
+                                  <span>·</span>
+                                </>
+                              ) : null}
                               <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
                               <span>$5 USD</span>)
                             </span>
-                            <span>to receive it in private.</span>
+                            <span>para recibirlo en privado.</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 flex-wrap">
                             <span>Tap on your favorite from the store</span>
                             <span className="inline-flex items-center gap-1 font-bold">
-                              (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                              {!dual5.isUsdNative ? (
+                                <>
+                                  <CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
+                                  <span>{dual5.localFormatted}</span>
+                                  <span>·</span>
+                                </>
+                              ) : null}
+                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
                               <span>$5 USD</span>)
                             </span>
                             <span>to receive it in private.</span>
@@ -577,7 +588,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                 </div>
               </div>
               <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0 shadow-xs">
-                {isColombia ? 'Toca en tu favorito' : 'Tap on your favorite'}
+                {lang === 'es' ? 'Toca en tu favorito' : 'Tap on your favorite'}
               </span>
             </div>
           )}
@@ -590,11 +601,11 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
               const prices = getCalculatedPrices(item.price, item.id);
               const isLatest = latest2VideoIds.includes(item.id);
 
-              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5-10 USD internacional)
+              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5 USD internacional)
               const isEligibleIncluded = !hasClaimedFreeItem && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
                 isColombia
-                  ? (prices.originalFormatted.includes('35.000') || item.price <= 10)
-                  : (item.price <= 10 || prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00'))
+                  ? (prices.discountedFormatted.includes('35.000') || prices.originalFormatted.includes('35.000') || item.price <= 5)
+                  : (Number(item.price) <= 5.01 || prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00'))
               );
 
               const handleCardClick = () => {
@@ -611,7 +622,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
                   const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
                   const claimMsg = encodeURIComponent(
-                    isColombia
+                    lang === 'es'
                       ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
                       : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
                   );
@@ -873,7 +884,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                               {isEligibleIncluded ? (
                               <>
                                 <Gift className="w-3 h-3 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-                                <span>{isOutsideColombia ? 'Free' : 'Gratis'}</span>
+                                <span>{lang === 'es' ? 'Gratis' : 'Free'}</span>
                               </>
                             ) : (
                               <>

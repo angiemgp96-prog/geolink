@@ -10,6 +10,7 @@ import { getShiftedPromoPrice } from '../utils/stripeLinks';
 import { formatDualPrice } from '../utils/currencyConverter';
 import { CountryFlag } from './CountryFlag';
 import { CurrencyDualDisplay } from './CurrencyDualDisplay';
+import { detectLanguage } from '../data/translations';
 
 // ─── Configuración de enlaces estáticos ──────────────────────────────
 const PAYPAL_LINK    = 'https://www.paypal.com/paypalme/angieG473';
@@ -113,6 +114,18 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
       return false;
     }
   });
+
+  const hasStoreAccessUnlocked = (() => {
+    try {
+      return (
+        localStorage.getItem('geolink_international_page_unlocked') === 'true' ||
+        localStorage.getItem('geolink_colombia_page_unlocked') === 'true' ||
+        localStorage.getItem('geolink_usa_store_unlocked') === 'true'
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   useEffect(() => {
     if (!item) return;
@@ -560,31 +573,59 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               </div>
             )}
 
-            {/* Opción destacada para elegir como video gratis incluido con la entrada */}
-            {!hasClaimedFreeItem && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
-              <button
-                type="button"
-                onClick={() => {
-                  try {
-                    localStorage.setItem('geolink_claimed_free_entry_item', 'true');
-                    setHasClaimedFreeItem(true);
-                  } catch {}
-                  const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
-                  const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
-                  const claimMsg = encodeURIComponent(
-                    isColombia
-                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
-                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
-                  );
-                  window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
-                }}
-                className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-black text-xs shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all border border-pink-300/40 hover:scale-[1.01]"
-              >
-                <Gift className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>{isColombia ? '🎁 Elegir este video gratis con mi entrada' : '🎁 Pick this video free with my entry pass'}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
-              </button>
-            )}
+            {/* Opción destacada para elegir como video gratis incluido con la entrada (SÓLO si tiene acceso y cumple el tope de precio) */}
+            {(() => {
+              const lang = detectLanguage(visitorCountry);
+              const isEligibleForFreeGift = Boolean(
+                hasStoreAccessUnlocked &&
+                !hasClaimedFreeItem &&
+                item &&
+                item.type !== 'bundle' &&
+                item.id !== 'acceso_full_cat_actual' &&
+                (isColombia
+                  ? (getExactCopPriceNumber() <= 35000 || Number(item.price) <= 5)
+                  : (getEffectiveUsdPrice() <= 5.01 || Number(item.price) <= 5.01))
+              );
+
+              if (!isEligibleForFreeGift) return null;
+
+              const freeGiftBtnText = (lang === 'en')
+                ? '🎁 Pick this video free with my entry pass'
+                : (lang === 'pt')
+                ? '🎁 Escolher este vídeo grátis com minha entrada'
+                : (lang === 'fr')
+                ? '🎁 Choisir cette vidéo gratuite avec mon pass'
+                : (lang === 'de')
+                ? '🎁 Dieses Gratis-Video mit meinem Pass wählen'
+                : (lang === 'it')
+                ? '🎁 Scegli questo video gratuito con la mia entrata'
+                : '🎁 Elegir este video gratis con mi entrada';
+
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem('geolink_claimed_free_entry_item', 'true');
+                      setHasClaimedFreeItem(true);
+                    } catch {}
+                    const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
+                    const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
+                    const claimMsg = encodeURIComponent(
+                      lang === 'es'
+                        ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
+                        : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
+                    );
+                    window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
+                  }}
+                  className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-black text-xs shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all border border-pink-300/40 hover:scale-[1.01]"
+                >
+                  <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>{freeGiftBtnText}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
+                </button>
+              );
+            })()}
 
             <p className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-3">Selecciona método de pago:</p>
 
@@ -610,7 +651,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                       className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-500 hover:to-cyan-500 text-white font-bold text-sm shadow-lg shadow-sky-600/20 flex items-center justify-between transition-all cursor-pointer disabled:opacity-50 group border-2 border-sky-400/50"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🇨🇴</div>
+                        <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                          <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="md" />
+                        </div>
                         <div className="text-left">
                           <div className="flex items-center gap-1.5">
                             <span>Mercado Pago Colombia</span>
@@ -631,7 +674,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                       className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#6a0dad] to-[#9b30d9] hover:from-[#5a0b99] hover:to-[#8525c5] text-white font-bold text-sm shadow-xl shadow-purple-950/40 flex items-center justify-between transition-all cursor-pointer group border-2 border-purple-400/50"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-lg">🇨🇴</div>
+                        <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                          <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="md" />
+                        </div>
                         <div className="text-left">
                           <div className="flex items-center gap-1.5">
                             <span>Colombia — Nequi / Llave Bre-B</span>
@@ -677,12 +722,24 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                                 <span className="font-extrabold text-white text-base">Tarjetas de Crédito / Débito (Stripe)</span>
                                 <span className="bg-amber-400 text-slate-950 text-[9px] uppercase font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">⚡ PRINCIPAL Y RECOMENDADO</span>
                               </div>
-                              <div className="text-[11px] font-medium text-purple-100 mt-0.5">
+                              <div className="text-[11px] font-medium text-purple-100 mt-0.5 flex items-center gap-1 flex-wrap">
+                                <span>Visa · Mastercard · Amex · Apple Pay ·</span>
                                 {(() => {
                                   const dual = formatDualPrice(getEffectiveUsdPrice(), visitorCountry);
-                                  return !dual.isUsdNative
-                                    ? `Visa · Mastercard · Amex · Apple Pay · ${dual.flag} ${dual.currencyCode} (🇺🇸 USD)`
-                                    : 'Visa · Mastercard · Amex · Apple Pay · Google Pay (USD)';
+                                  return !dual.isUsdNative ? (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-white">
+                                      <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="xs" />
+                                      <span>{dual.currencyCode}</span>
+                                      <span>(</span>
+                                      <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                                      <span>USD)</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-white">
+                                      <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                                      <span>Google Pay (USD)</span>
+                                    </span>
+                                  );
                                 })()}
                               </div>
                             </div>
