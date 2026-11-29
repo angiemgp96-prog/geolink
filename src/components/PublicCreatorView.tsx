@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Share2, Check, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye } from 'lucide-react';
+import { Play, Share2, Check, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye, Camera } from 'lucide-react';
 import { CreatorProfile, MediaItem, CustomLink } from '../types';
 import { detectLanguage, TRANSLATIONS, SupportedLanguage } from '../data/translations';
 import { api } from '../services/api';
@@ -151,19 +151,19 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   };
   const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
     try {
-      // 1. Si ya reclamó su contenido gratis, bloquear
+      // 1. Si ya reclamó su contenido gratis, bloquear para siempre
       if (localStorage.getItem('geolink_claimed_free_entry_item') === 'true') {
         return true;
       }
-      // 2. Si es un usuario antiguo de Mercado Pago que pagó antes de la fecha de inicio de esta función, NO califica
-      const unlockedAtStr = localStorage.getItem('geolink_colombia_unlocked_at');
-      if (unlockedAtStr) {
-        const unlockedTime = new Date(unlockedAtStr).getTime();
-        // Si el pago ocurrió antes de la implementación de la promo, se considera usuario antiguo
-        if (unlockedTime > 0 && unlockedTime < 1793664000000) {
-          return true; // Bloqueado para antiguos
-        }
+      // 2. Solo disponible en el primer ingreso: si ya ingresó en una sesión anterior, cambiar a normal
+      const firstEntrySession = sessionStorage.getItem('geolink_first_entry_session_active');
+      const storeEnteredBefore = localStorage.getItem('geolink_store_initial_entry_done');
+      if (storeEnteredBefore === 'true' && !firstEntrySession) {
+        return true;
       }
+      // Marcar primera sesión activa
+      sessionStorage.setItem('geolink_first_entry_session_active', 'true');
+      localStorage.setItem('geolink_store_initial_entry_done', 'true');
       return false;
     } catch {
       return false;
@@ -686,10 +686,17 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
                     {/* Badges */}
                     <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-wrap items-center gap-1 sm:gap-1.5 z-10">
-                      <span className="bg-slate-950/80 border border-white/20 text-white text-[8px] sm:text-[10px] font-black uppercase px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full backdrop-blur-md flex items-center gap-1">
-                        {item.type === 'video' ? <Film className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-indigo-400" /> : <ImageIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-pink-400" />}
-                        <span>{item.type === 'video' ? 'Video HD' : 'Galería'}</span>
-                      </span>
+                      {item.type === 'video' ? (
+                        <span className="bg-slate-950/90 border border-indigo-400 text-white text-[9px] sm:text-[11px] font-black uppercase px-2 sm:px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 shadow-md shadow-indigo-950/60 ring-1 ring-indigo-400/40">
+                          <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-400 fill-indigo-400 shrink-0" />
+                          <span>VIDEO HD</span>
+                        </span>
+                      ) : (
+                        <span className="bg-slate-950/90 border border-pink-400 text-white text-[9px] sm:text-[11px] font-black uppercase px-2 sm:px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 shadow-md shadow-pink-950/60 ring-1 ring-pink-400/40">
+                          <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-pink-400 shrink-0" />
+                          <span>{lang === 'es' ? 'FOTOS / PACK' : 'PHOTOS / PACK'}</span>
+                        </span>
+                      )}
 
                       {item.isExtraPremium && (
                         <span className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-slate-950 text-[8px] sm:text-[10px] font-black uppercase px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-lg border border-amber-300 flex items-center gap-1">
@@ -868,27 +875,31 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                           e.stopPropagation();
                           handleCardClick();
                         }}
-                        className={`w-full sm:w-auto justify-center py-1.5 sm:py-2.5 px-2.5 sm:px-4 rounded-lg sm:rounded-xl font-black text-[10px] sm:text-xs flex items-center gap-1 sm:gap-1.5 transition-all shadow-lg cursor-pointer ${
+                        className={`w-full sm:w-auto justify-center py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-black text-[11px] sm:text-xs flex items-center gap-1.5 transition-all shadow-lg cursor-pointer ${
                           isUnlocked
                             ? 'bg-gradient-to-r from-sky-500 via-sky-400 to-emerald-400 text-slate-950 shadow-sky-500/30 hover:scale-105'
+                            : isEligibleIncluded
+                            ? 'bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-white shadow-xl shadow-emerald-500/40 hover:scale-105 border-2 border-emerald-300 ring-2 ring-emerald-400/30 animate-pulse'
                             : 'bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white shadow-rose-600/35 hover:scale-105 border border-pink-400/30'
                         }`}
                       >
                         {isUnlocked ? (
                           <>
-                            <Send className="w-3 h-3 sm:w-4 sm:h-4 fill-slate-950" />
+                            <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-slate-950" />
                             <span>{t.viewTelegramBtn}</span>
                           </>
                         ) : (
                           <>
-                              {isEligibleIncluded ? (
+                            {isEligibleIncluded ? (
                               <>
-                                <Gift className="w-3 h-3 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-                                <span>{lang === 'es' ? 'Gratis' : 'Free'}</span>
+                                <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-200 shrink-0" />
+                                <span className="font-extrabold uppercase tracking-wide">
+                                  {lang === 'es' ? '🎁 PEDIR GRATIS ↗' : '🎁 GET FREE ↗'}
+                                </span>
                               </>
                             ) : (
                               <>
-                                <ShoppingBag className="w-3 h-3 sm:w-4 sm:h-4 text-amber-200 shrink-0" />
+                                <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-200 shrink-0" />
                                 <span>{t.buyBtn}</span>
                               </>
                             )}

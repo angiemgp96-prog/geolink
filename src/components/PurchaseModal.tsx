@@ -590,16 +590,16 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               if (!isEligibleForFreeGift) return null;
 
               const freeGiftBtnText = (lang === 'en')
-                ? '🎁 Pick this video free with my entry pass'
+                ? '🎁 GET THIS VIDEO FREE ON TELEGRAM ↗'
                 : (lang === 'pt')
-                ? '🎁 Escolher este vídeo grátis com minha entrada'
+                ? '🎁 PEDIR ESTE VÍDEO GRÁTIS NO TELEGRAM ↗'
                 : (lang === 'fr')
-                ? '🎁 Choisir cette vidéo gratuite avec mon pass'
+                ? '🎁 DEMANDER CETTE VIDÉO GRATUITE SUR TELEGRAM ↗'
                 : (lang === 'de')
-                ? '🎁 Dieses Gratis-Video mit meinem Pass wählen'
+                ? '🎁 DIESES VIDEO GRATIS AUF TELEGRAM ANFORDERN ↗'
                 : (lang === 'it')
-                ? '🎁 Scegli questo video gratuito con la mia entrata'
-                : '🎁 Elegir este video gratis con mi entrada';
+                ? '🎁 RICHIEDI QUESTO VIDEO GRATIS SU TELEGRAM ↗'
+                : '🎁 PEDIR ESTE VIDEO GRATIS POR TELEGRAM ↗';
 
               return (
                 <button
@@ -618,9 +618,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                     );
                     window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
                   }}
-                  className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-black text-xs shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all border border-pink-300/40 hover:scale-[1.01]"
+                  className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-xs shadow-xl shadow-emerald-500/35 flex items-center justify-center gap-2 cursor-pointer transition-all border-2 border-emerald-300 ring-2 ring-emerald-400/30 hover:scale-[1.01] animate-pulse"
                 >
-                  <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                  <Gift className="w-4 h-4 text-amber-200 shrink-0" />
                   <span>{freeGiftBtnText}</span>
                   <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
                 </button>

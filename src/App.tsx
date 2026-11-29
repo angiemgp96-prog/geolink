@@ -278,8 +278,10 @@ export default function App() {
         localStorage.setItem('geolink_colombia_page_unlocked', 'true');
         localStorage.setItem('geolink_international_page_unlocked', 'true');
         localStorage.setItem('geolink_usa_store_unlocked', 'true');
-        // Permitir elegir su video gratis incluido limpiamente
+        // Permitir elegir su video gratis incluido limpiamente en su primer ingreso
         localStorage.removeItem('geolink_claimed_free_entry_item');
+        localStorage.removeItem('geolink_store_initial_entry_done');
+        sessionStorage.setItem('geolink_first_entry_session_active', 'true');
       } catch {}
     }
   }, [hasManualAccessLink]);
