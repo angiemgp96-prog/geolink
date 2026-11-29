@@ -121,8 +121,9 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
             <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider">
               <span>🇨🇴</span> Acceso Exclusivo Colombia
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mt-2">
-              $35.000 COP <span className="text-xs font-semibold text-zinc-400">($10 USD)</span>
+            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mt-2 flex items-center justify-center gap-2">
+              <span>🇨🇴</span>
+              <span>$35.000 COP</span>
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">@{creator.handle}</p>
           </div>

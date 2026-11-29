@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { getStripePaymentUrl } from '../utils/stripeLinks';
 import { detectLanguage, SupportedLanguage } from '../data/translations';
 import { CurrencyDualDisplay } from './CurrencyDualDisplay';
+import { formatDualPrice } from '../utils/currencyConverter';
 import { Lock, Sparkles, MessageCircle, CreditCard, Send, CheckCircle, ExternalLink, ShieldCheck, Flame, Gift } from 'lucide-react';
 
 interface InternationalAccessGateProps {
@@ -154,6 +155,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
 
   const tx = GATE_TEXTS[lang] || GATE_TEXTS.es;
   const stripe5Url = getStripePaymentUrl(5);
+  const dual = formatDualPrice(5, visitorCountryCode);
 
   const getEffectiveContact = () => {
     const direct = contactInfo.trim();
@@ -227,11 +229,27 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             <Lock className="w-5 h-5 text-white" />
           </div>
 
-          <div className="text-3xl font-black text-zinc-900 pt-0.5">
-            $5.00 USD
-          </div>
+          {/* Resaltar valor local primero con bandera y abajo dólares con bandera USA */}
+          {!dual.isUsdNative ? (
+            <div className="pt-0.5 space-y-0.5">
+              <div className="text-3xl font-black text-zinc-900 flex items-center justify-center gap-2">
+                <span>{dual.flag}</span>
+                <span>{dual.localFormatted}</span>
+              </div>
+              <div className="text-xs font-bold text-zinc-500 flex items-center justify-center gap-1.5" title={dual.rateNotice}>
+                <span>🇺🇸</span>
+                <span>$5.00 USD</span>
+                <span className="text-[10px] text-zinc-400 font-normal">({dual.rateNotice})</span>
+              </div>
+            </div>
+          ) : (
+            <div className="text-3xl font-black text-zinc-900 pt-0.5 flex items-center justify-center gap-2">
+              <span>🇺🇸</span>
+              <span>$5.00 USD</span>
+            </div>
+          )}
 
-          {/* Conversor Multimoneda estilo Stripe */}
+          {/* Conversor Multimoneda interactivo estilo Stripe */}
           <CurrencyDualDisplay
             usdAmount={5}
             countryCode={visitorCountryCode}
@@ -245,7 +263,16 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             </div>
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>{tx.benefit2}</span>
+              <span>
+                {lang === 'en' ? 'Free explicit content of your choice' :
+                 lang === 'pt' ? 'Conteúdo explícito grátis à sua escolha' :
+                 lang === 'fr' ? 'Contenu explicite gratuit de votre choix' :
+                 lang === 'de' ? 'Gratis expliziter Inhalt deiner Wahl' :
+                 lang === 'it' ? 'Contenuto esplicito gratis a tua scelta' :
+                 'Contenido explícito gratis a tu elección'}
+                {' '}
+                {!dual.isUsdNative ? `(${dual.flag} ${dual.localFormatted} · 🇺🇸 $5 USD) 🎁` : '(🇺🇸 $5 USD) 🎁'}
+              </span>
             </div>
             <div className="flex items-center gap-2 text-indigo-600 font-semibold">
               <MessageCircle className="w-4 h-4 text-indigo-500 shrink-0" />
@@ -258,7 +285,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
           </p>
         </div>
 
-        {/* Cuerpo de Pago Directo $10 USD */}
+        {/* Cuerpo de Pago Directo */}
         <div className="p-4 space-y-3 text-left">
           <div>
             <input
@@ -279,7 +306,19 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer border border-indigo-400/40 hover:scale-[1.01]"
           >
             <CreditCard className="w-4 h-4 text-white shrink-0" />
-            <span>{tx.payBtn}</span>
+            {!dual.isUsdNative ? (
+              <span className="flex items-center gap-1.5 flex-wrap justify-center text-center">
+                <span>{lang === 'en' ? 'Pay' : (lang === 'pt' ? 'Pagar' : (lang === 'fr' ? 'Payer' : (lang === 'de' ? 'Zahlen' : (lang === 'it' ? 'Paga' : 'Pagar'))))}</span>
+                <span className="font-black text-amber-200">{dual.flag} {dual.localFormatted}</span>
+                <span className="text-white/85 text-[11px] font-semibold">(🇺🇸 $5.00 USD)</span>
+                <span>{lang === 'en' ? 'to Enter' : (lang === 'pt' ? 'para Entrar' : (lang === 'fr' ? 'pour Entrer' : (lang === 'de' ? '& Eintreten' : (lang === 'it' ? 'per Entrare' : 'para Ingresar'))))}</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <span>🇺🇸</span>
+                <span>{tx.payBtn}</span>
+              </span>
+            )}
             <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
           </a>
 

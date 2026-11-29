@@ -537,8 +537,14 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   </div>
                   <div className="text-[11px] text-zinc-600">
                     {isColombia
-                      ? 'Toca en tu favorito del catálogo ($35.000 COP) para recibirlo en privado.'
-                      : 'Tap on your favorite from the store ($5 USD) to receive it in private.'}
+                      ? 'Toca en tu favorito del catálogo (🇨🇴 $35.000 COP) para recibirlo en privado.'
+                      : (() => {
+                          const dual5 = formatDualPrice(5, visitorCountry);
+                          return !dual5.isUsdNative
+                            ? `Tap on your favorite from the store (${dual5.flag} ${dual5.localFormatted} · 🇺🇸 $5 USD) to receive it in private.`
+                            : 'Tap on your favorite from the store (🇺🇸 $5 USD) to receive it in private.';
+                        })()
+                    }
                   </div>
                 </div>
               </div>
@@ -748,37 +754,78 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                         <div className="text-[9px] sm:text-[10px] text-zinc-400 font-medium">
                           {isUnlocked ? 'Estado:' : 'Precio:'}
                         </div>
-                        <div className="flex items-baseline gap-1">
-                          {isUnlocked ? (
-                            <span className="text-[10px] sm:text-xs font-black text-emerald-400 uppercase tracking-wide">
-                              Comprado
-                            </span>
-                          ) : (
-                            <>
-                              <span className="text-sm sm:text-lg font-black text-zinc-900">
-                                {prices.hasDiscount ? prices.discountedFormatted : prices.originalFormatted}
+
+                        {isUnlocked ? (
+                          <span className="text-[10px] sm:text-xs font-black text-emerald-400 uppercase tracking-wide">
+                            Comprado
+                          </span>
+                        ) : !isOutsideColombia ? (
+                          /* 🇨🇴 COLOMBIA */
+                          <div>
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
+                                <span>🇨🇴</span>
+                                <span>{prices.hasDiscount ? prices.discountedFormatted : prices.originalFormatted}</span>
                               </span>
                               {prices.hasDiscount && (
                                 <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold">
-                                  {prices.originalFormatted}
+                                  🇨🇴 {prices.originalFormatted}
                                 </span>
                               )}
-                            </>
-                          )}
-                        </div>
-
-                        {/* Conversión multimoneda local para fuera de Colombia */}
-                        {isOutsideColombia && !isUnlocked && (
+                            </div>
+                          </div>
+                        ) : (
+                          /* 🌍 FUERA DE COLOMBIA */
                           (() => {
                             const finalPriceUsd = prices.hasDiscount ? (promoInternationalActive ? getShiftedPromoPrice(item.price) : item.price) : item.price;
                             const dual = formatDualPrice(finalPriceUsd, visitorCountry);
-                            if (dual.isUsdNative) return null;
-                            return (
-                              <div className="text-[10px] font-bold text-zinc-600 flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
-                                <span>{dual.flag}</span>
-                                <span>{dual.localFormatted}</span>
-                              </div>
-                            );
+                            const origDual = prices.hasDiscount ? formatDualPrice(item.price, visitorCountry) : null;
+
+                            if (!dual.isUsdNative) {
+                              return (
+                                <div>
+                                  {/* Resaltar valor local del país primero en grande */}
+                                  <div className="flex items-baseline gap-1">
+                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
+                                      <span>{dual.flag}</span>
+                                      <span>{dual.localFormatted}</span>
+                                    </span>
+                                    {origDual && (
+                                      <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold">
+                                        {origDual.localFormatted}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Y abajo en secundario los dólares con bandera de USA */}
+                                  <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
+                                    <span>🇺🇸</span>
+                                    <span>{dual.usdFormatted}</span>
+                                    {prices.hasDiscount && (
+                                      <span className="line-through text-[9px] text-zinc-400 font-medium">
+                                        USD {item.price.toFixed(2)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            } else {
+                              return (
+                                <div>
+                                  <div className="flex items-baseline gap-1">
+                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
+                                      <span>🇺🇸</span>
+                                      <span>{dual.usdFormatted}</span>
+                                    </span>
+                                    {prices.hasDiscount && (
+                                      <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold">
+                                        USD {item.price.toFixed(2)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            }
                           })()
                         )}
                       </div>

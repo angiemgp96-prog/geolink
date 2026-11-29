@@ -7,6 +7,7 @@ import {
 import { MediaItem, PurchaseRecord, PaymentMethodsVisibility } from '../types';
 import { api } from '../services/api';
 import { getShiftedPromoPrice } from '../utils/stripeLinks';
+import { formatDualPrice } from '../utils/currencyConverter';
 
 // ─── Configuración de enlaces estáticos ──────────────────────────────
 const PAYPAL_LINK    = 'https://www.paypal.com/paypalme/angieG473';
@@ -452,18 +453,80 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                   <Lock className="w-5 h-5 text-indigo-300" />
                 </div>
                 <div className="flex flex-col items-center">
-                  <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
-                    <span>{getFormattedModalPrice()}</span>
-                    {hasPromotionActive && (
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
-                        {isColombia ? '20% OFF' : 'PROMO'}
-                      </span>
-                    )}
-                  </div>
-                  {hasPromotionActive && (
-                    <div className="text-xs text-rose-400 font-bold line-through opacity-85">
-                      {getOriginalFormattedModalPrice()}
-                    </div>
+                  {isColombia ? (
+                    <>
+                      <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
+                        <span>🇨🇴 {getFormattedModalPrice()}</span>
+                        {hasPromotionActive && (
+                          <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
+                            20% OFF
+                          </span>
+                        )}
+                      </div>
+                      {hasPromotionActive && (
+                        <div className="text-xs text-rose-400 font-bold line-through opacity-85">
+                          🇨🇴 {getOriginalFormattedModalPrice()}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    (() => {
+                      const effUsd = getEffectiveUsdPrice();
+                      const dual = formatDualPrice(effUsd, visitorCountry);
+                      const origDual = hasPromotionActive ? formatDualPrice(Number(item.price), visitorCountry) : null;
+
+                      if (!dual.isUsdNative) {
+                        return (
+                          <>
+                            {/* Resalta el valor del país primero en grande con bandera */}
+                            <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
+                              <span>{dual.flag}</span>
+                              <span>{dual.localFormatted}</span>
+                              {hasPromotionActive && (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
+                                  PROMO
+                                </span>
+                              )}
+                            </div>
+                            {origDual && (
+                              <div className="text-xs text-rose-400 font-bold line-through opacity-85">
+                                {origDual.flag} {origDual.localFormatted}
+                              </div>
+                            )}
+
+                            {/* Y abajo en secundario los dólares con bandera de USA */}
+                            <div className="text-xs font-bold text-amber-100/90 drop-shadow flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
+                              <span>🇺🇸</span>
+                              <span>{dual.usdFormatted}</span>
+                              {hasPromotionActive && (
+                                <span className="line-through text-[10px] text-zinc-300 font-normal">
+                                  USD {Number(item.price).toFixed(2)}
+                                </span>
+                              )}
+                            </div>
+                          </>
+                        );
+                      } else {
+                        return (
+                          <>
+                            <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
+                              <span>🇺🇸</span>
+                              <span>{dual.usdFormatted}</span>
+                              {hasPromotionActive && (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
+                                  PROMO
+                                </span>
+                              )}
+                            </div>
+                            {hasPromotionActive && (
+                              <div className="text-xs text-rose-400 font-bold line-through opacity-85">
+                                USD {Number(item.price).toFixed(2)}
+                              </div>
+                            )}
+                          </>
+                        );
+                      }
+                    })()
                   )}
                 </div>
               </div>
@@ -577,7 +640,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                                 <span className="bg-amber-400 text-slate-950 text-[9px] uppercase font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">⚡ PRINCIPAL Y RECOMENDADO</span>
                               </div>
                               <div className="text-[11px] font-medium text-purple-100 mt-0.5">
-                                Visa · Mastercard · Amex · Apple Pay · Google Pay (USD)
+                                {(() => {
+                                  const dual = formatDualPrice(getEffectiveUsdPrice(), visitorCountry);
+                                  return !dual.isUsdNative
+                                    ? `Visa · Mastercard · Amex · Apple Pay · ${dual.flag} ${dual.currencyCode} (🇺🇸 USD)`
+                                    : 'Visa · Mastercard · Amex · Apple Pay · Google Pay (USD)';
+                                })()}
                               </div>
                             </div>
                           </div>
