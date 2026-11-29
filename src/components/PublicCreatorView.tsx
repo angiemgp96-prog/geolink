@@ -521,14 +521,29 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
           </div>
 
-          {/* Notificación limpia de regalo incluido para Colombia */}
-          {isColombia && !hasClaimedFreeItem && (
-            <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-900">
-              <div className="flex items-center gap-2">
-                <Gift className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Tienes <strong>1 contenido gratis</strong> incluido con tu entrada</span>
+          {/* Notificación limpia de regalo incluido (2do video a elección) */}
+          {!hasClaimedFreeItem && (
+            <div className="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-900 shadow-sm animate-fadeIn">
+              <div className="flex items-center gap-2.5 text-center sm:text-left">
+                <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center shrink-0">
+                  <Gift className="w-4 h-4 text-rose-600" />
+                </div>
+                <div>
+                  <div className="font-extrabold text-zinc-900 text-xs sm:text-sm">
+                    {isColombia
+                      ? '🎁 ¡Elige tu 2do video incluido con tu entrada!'
+                      : '🎁 Pick your 2nd video included with your pass!'}
+                  </div>
+                  <div className="text-[11px] text-zinc-600">
+                    {isColombia
+                      ? 'Tu entrada incluye el video de bienvenida + 1 video a tu elección de hasta $35.000 COP.'
+                      : 'Your pass includes the welcome video + 1 video of your choice of $5.00 USD or less.'}
+                  </div>
+                </div>
               </div>
-              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">Toca en tu favorito</span>
+              <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0 shadow-xs">
+                {isColombia ? 'Toca en tu favorito' : 'Tap on your favorite'}
+              </span>
             </div>
           )}
 
@@ -540,9 +555,12 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
               const prices = getCalculatedPrices(item.price, item.id);
               const isLatest = latest2VideoIds.includes(item.id);
 
-              // Solo Colombia tiene derecho a 1 item gratis la primera vez. Fuera de Colombia: NUNCA gratis.
-              const isEligibleIncluded = isColombia && !hasClaimedFreeItem &&
-                (prices.originalFormatted.includes('35.000') || item.price <= 10);
+              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5 USD internacional)
+              const isEligibleIncluded = !hasClaimedFreeItem && (
+                isColombia
+                  ? (prices.originalFormatted.includes('35.000') || item.price <= 10)
+                  : (prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00') || item.price <= 5 || item.price <= 10)
+              );
 
               const handleCardClick = () => {
                 if (isColombia && isUnlocked) {
@@ -557,7 +575,11 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   } catch {}
                   const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
                   const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
-                  const claimMsg = encodeURIComponent(`¡Hola Angelina! 💋 Ya tengo mi acceso a la tienda y elegí este contenido gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`);
+                  const claimMsg = encodeURIComponent(
+                    isColombia
+                      ? `¡Hola Angelina! 💋 Ya tengo mi entrada con el video de bienvenida y elegí este como mi 2do video incluido:\n\n🎥 "${item.title}"${contactLine}`
+                      : `Hi Angelina! 💋 I have my store entry pass with the welcome video and picked this as my 2nd included video:\n\n🎥 "${item.title}"${contactLine}`
+                  );
                   // 1. Intentar abrir la aplicacion nativa de Telegram directamente sin pasar por navegador
                                     const appTgUrl = `tg://resolve?domain=Angieguz69&text=${claimMsg}`;
                                     // 2. Fallback web usando telegram.me / t.me
@@ -688,7 +710,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                             {isEligibleIncluded ? (
                               <>
                                 <Gift className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[2.5] text-amber-300" />
-                                <span>{isOutsideColombia ? 'Free' : 'Gratis'}</span>
+                                <span>{isColombia ? 'Elegir gratis' : 'Claim Free'}</span>
                               </>
                             ) : (
                               <>
