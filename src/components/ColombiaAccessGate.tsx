@@ -119,7 +119,7 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
 
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider">
-              <span>🇨🇴</span> Acceso Exclusivo Colombia · Incluye 2 Videos
+              <span>🇨🇴</span> Acceso Exclusivo Colombia
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mt-2">
               $35.000 COP <span className="text-xs font-semibold text-zinc-400">($10 USD)</span>
@@ -127,18 +127,15 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
             <p className="text-xs text-zinc-500 mt-0.5">@{creator.handle}</p>
           </div>
 
-          {/* Beneficios incluidos limpios - 2 VIDEOS */}
+          {/* Beneficios incluidos limpios */}
           <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-left space-y-2 text-xs">
-            <div className="text-[11px] font-black uppercase tracking-wide text-zinc-500">
-              Tu entrada incluye 2 VIDEOS en total:
-            </div>
             <div className="flex items-center gap-2 text-zinc-800 font-semibold">
               <Sparkles className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>1. Video explícito de bienvenida exclusivo 💋</span>
+              <span>Video explícito de bienvenida 💋</span>
             </div>
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>2. Video a tu elección: Elige 1 video del catálogo de $35.000 COP o menos incluido gratis 🎁</span>
+              <span>Contenido explícito gratis a tu elección ($35.000 COP) 🎁</span>
             </div>
           </div>
         </div>

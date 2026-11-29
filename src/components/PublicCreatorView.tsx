@@ -521,7 +521,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
           </div>
 
-          {/* Notificación limpia de regalo incluido (2do video a elección) */}
+          {/* Notificación limpia de contenido explícito gratis incluido */}
           {!hasClaimedFreeItem && (
             <div className="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-900 shadow-sm animate-fadeIn">
               <div className="flex items-center gap-2.5 text-center sm:text-left">
@@ -531,13 +531,13 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                 <div>
                   <div className="font-extrabold text-zinc-900 text-xs sm:text-sm">
                     {isColombia
-                      ? '🎁 ¡Elige tu 2do video incluido con tu entrada!'
-                      : '🎁 Pick your 2nd video included with your pass!'}
+                      ? '🎁 Elige tu contenido explícito gratis incluido con tu entrada'
+                      : '🎁 Pick your free explicit content included with your pass'}
                   </div>
                   <div className="text-[11px] text-zinc-600">
                     {isColombia
-                      ? 'Tu entrada incluye el video de bienvenida + 1 video a tu elección de hasta $35.000 COP.'
-                      : 'Your pass includes the welcome video + 1 video of your choice of $5.00 USD or less.'}
+                      ? 'Toca en tu favorito del catálogo ($35.000 COP) para recibirlo en privado.'
+                      : 'Tap on your favorite from the store ($5 USD) to receive it in private.'}
                   </div>
                 </div>
               </div>
@@ -577,8 +577,8 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
                   const claimMsg = encodeURIComponent(
                     isColombia
-                      ? `¡Hola Angelina! 💋 Ya tengo mi entrada con el video de bienvenida y elegí este como mi 2do video incluido:\n\n🎥 "${item.title}"${contactLine}`
-                      : `Hi Angelina! 💋 I have my store entry pass with the welcome video and picked this as my 2nd included video:\n\n🎥 "${item.title}"${contactLine}`
+                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
+                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
                   );
                   // 1. Intentar abrir la aplicacion nativa de Telegram directamente sin pasar por navegador
                                     const appTgUrl = `tg://resolve?domain=Angieguz69&text=${claimMsg}`;

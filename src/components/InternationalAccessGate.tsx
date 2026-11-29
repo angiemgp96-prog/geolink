@@ -17,7 +17,6 @@ const TELEGRAM_USER = 'Angieguz69';
 const GATE_TEXTS: Record<SupportedLanguage, {
   badge: string;
   subtitle: string;
-  includedHeader: string;
   benefit1: string;
   benefit2: string;
   contactPlaceholder: string;
@@ -28,81 +27,75 @@ const GATE_TEXTS: Record<SupportedLanguage, {
   footerChat: string;
 }> = {
   es: {
-    badge: 'Pase Tienda Web · Incluye 2 Videos',
+    badge: 'Acceso a la Tienda Web',
     subtitle: 'Entrada para explorar el perfil exclusivo y catálogo de',
-    includedHeader: 'Tu entrada incluye 2 VIDEOS en total:',
-    benefit1: '1. Video explícito de bienvenida exclusivo 💋',
-    benefit2: '2. Video a tu elección: Elige 1 video del catálogo de $5.00 USD o menos incluido gratis 🎁',
+    benefit1: 'Video explícito de bienvenida 💋',
+    benefit2: 'Contenido explícito gratis a tu elección ($5 USD) 🎁',
     contactPlaceholder: 'Tu WhatsApp o @Telegram (opcional)',
-    payBtn: 'Pagar $5.00 USD para Ingresar (2 Videos)',
-    instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tus 2 videos',
+    payBtn: 'Pagar $5.00 USD para Ingresar',
+    instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tu contenido',
     sendReceiptBtn: 'Ya pagué — Enviar Comprobante a Telegram',
-    sentNotice: 'Redirigiendo a Telegram al volver del pago para entregarte tus 2 videos.',
+    sentNotice: 'Redirigiendo a Telegram al volver del pago para entregarte tu contenido.',
     footerChat: 'Soporte directo en Telegram',
   },
   en: {
-    badge: 'Store Entry Pass · Includes 2 Videos',
+    badge: 'Website Store Entry Pass',
     subtitle: 'Entry pass to explore the exclusive profile & store of',
-    includedHeader: 'Your pass includes 2 VIDEOS in total:',
-    benefit1: '1. Exclusive hot welcome video to greet you 💋',
-    benefit2: '2. Video of your choice: Pick 1 video from the store of $5.00 USD or less included for free 🎁',
+    benefit1: 'Exclusive explicit welcome video 💋',
+    benefit2: 'Free explicit content of your choice ($5 USD) 🎁',
     contactPlaceholder: 'Your WhatsApp or @Telegram (optional)',
-    payBtn: 'Pay $5.00 USD to Enter (2 Videos)',
-    instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your 2 videos',
+    payBtn: 'Pay $5.00 USD to Enter',
+    instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your content',
     sendReceiptBtn: 'I already paid — Send Receipt on Telegram',
-    sentNotice: 'Return here after paying to open Telegram and receive your 2 videos.',
+    sentNotice: 'Return here after paying to open Telegram and receive your content.',
     footerChat: 'Direct support on Telegram',
   },
   pt: {
-    badge: 'Acesso à Loja · Inclui 2 Vídeos',
+    badge: 'Acesso à Loja do Site',
     subtitle: 'Entrada para explorar o perfil exclusivo e catálogo de',
-    includedHeader: 'Sua entrada inclui 2 VÍDEOS no total:',
-    benefit1: '1. Vídeo explícito de boas-vindas exclusivo 💋',
-    benefit2: '2. Vídeo à sua escolha: Escolha 1 vídeo do catálogo de $5.00 USD ou menos incluído grátis 🎁',
+    benefit1: 'Vídeo explícito de boas-vindas 💋',
+    benefit2: 'Conteúdo explícito grátis à sua escolha ($5 USD) 🎁',
     contactPlaceholder: 'Seu WhatsApp ou @Telegram (opcional)',
-    payBtn: 'Pagar $5.00 USD para Entrar (2 Vídeos)',
-    instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seus 2 vídeos',
-    sendReceiptBtn: 'Já paguei — Enviar Comprobante no Telegram',
-    sentNotice: 'Ao concluir o pagamento e voltar, você receberá seus 2 vídeos no Telegram.',
+    payBtn: 'Pagar $5.00 USD para Entrar',
+    instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seu conteúdo',
+    sendReceiptBtn: 'Já paguei — Enviar Comprovante no Telegram',
+    sentNotice: 'Ao concluir o pagamento e voltar, você receberá seu conteúdo no Telegram.',
     footerChat: 'Suporte direto no Telegram',
   },
   fr: {
-    badge: 'Accès Boutique · Inclut 2 Vidéos',
+    badge: 'Accès à la Boutique du Site',
     subtitle: 'Accès pour explorer le profil exclusif et la boutique de',
-    includedHeader: 'Votre entrée inclut 2 VIDÉOS au total :',
-    benefit1: '1. Vidéo explicite de bienvenue exclusive 💋',
-    benefit2: '2. Vidéo de votre choix : Choisissez 1 vidéo du catalogue de 5,00 $ USD ou moins incluse gratuitement 🎁',
+    benefit1: 'Vidéo explicite de bienvenue 💋',
+    benefit2: 'Contenu explicite gratuit de votre choix (5 $ USD) 🎁',
     contactPlaceholder: 'Votre WhatsApp ou @Telegram (optionnel)',
-    payBtn: 'Payer 5,00 $ USD pour Entrer (2 Vidéos)',
-    instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir vos 2 vidéos',
+    payBtn: 'Payer 5,00 $ USD pour Entrer',
+    instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir votre contenu',
     sendReceiptBtn: "J'ai payé — Envoyer le reçu sur Telegram",
-    sentNotice: 'Revenez ici après le paiement pour recevoir vos 2 vidéos sur Telegram.',
+    sentNotice: 'Revenez ici après le paiement pour recevoir votre contenu sur Telegram.',
     footerChat: 'Support direct sur Telegram',
   },
   de: {
-    badge: 'Shop-Eintritt · Beinhaltet 2 Videos',
+    badge: 'Zugang zum Webseiten-Shop',
     subtitle: 'Zugangspass zum exklusiven Profil und Shop von',
-    includedHeader: 'Dein Eintritt beinhaltet 2 VIDEOS insgesamt:',
-    benefit1: '1. Exklusives explizites Willkommensvideo 💋',
-    benefit2: '2. Video deiner Wahl: Wähle 1 Video aus dem Shop für 5,00 $ USD oder weniger gratis inklusive 🎁',
+    benefit1: 'Explizites Willkommensvideo 💋',
+    benefit2: 'Gratis expliziter Inhalt deiner Wahl (5 $ USD) 🎁',
     contactPlaceholder: 'Dein WhatsApp oder @Telegram (optional)',
-    payBtn: '5,00 $ USD zahlen & Eintreten (2 Videos)',
-    instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deine 2 Videos',
+    payBtn: '5,00 $ USD zahlen & Eintreten',
+    instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deinen Inhalt',
     sendReceiptBtn: 'Bereits bezahlt — Beleg auf Telegram senden',
-    sentNotice: 'Kehre nach der Zahlung hierher zurück, um deine 2 Videos auf Telegram zu erhalten.',
+    sentNotice: 'Kehre nach der Zahlung hierher zurück, um deinen Inhalt auf Telegram zu erhalten.',
     footerChat: 'Direkter Support auf Telegram',
   },
   it: {
-    badge: 'Accesso Negozio · Include 2 Video',
+    badge: 'Accesso al Negozio del Sito',
     subtitle: 'Ingresso per esplorare il profilo esclusivo e il catalogo di',
-    includedHeader: 'Il tuo ingresso include 2 VIDEO in totale:',
-    benefit1: '1. Video esplicito di benvenuto esclusivo 💋',
-    benefit2: '2. Video a tua scelta: Scegli 1 video dal catalogo di $5.00 USD o meno incluso gratis 🎁',
+    benefit1: 'Video esplicito di benvenuto 💋',
+    benefit2: 'Contenuto esplicito gratis a tua scelta ($5 USD) 🎁',
     contactPlaceholder: 'Il tuo WhatsApp o @Telegram (opzionale)',
-    payBtn: 'Paga $5.00 USD per Entrare (2 Video)',
-    instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per i tuoi 2 video',
+    payBtn: 'Paga $5.00 USD per Entrare',
+    instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per il tuo contenuto',
     sendReceiptBtn: 'Ho già pagato — Invia ricevuta su Telegram',
-    sentNotice: 'Torna qui dopo il pagamento per ricevere i tuoi 2 video su Telegram.',
+    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenuto su Telegram.',
     footerChat: 'Supporto directo su Telegram',
   },
 };
@@ -174,7 +167,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
     try {
       localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
         mediaId: 'acceso_pagina_internacional_5usd',
-        mediaTitle: '🌍 Entrada Web Internacional ($5.00 USD · Incluye 2 Videos: Bienvenida + 1 a Elección)',
+        mediaTitle: '🌍 Entrada Web Internacional ($5.00 USD · Video Bienvenida + Contenido a Elección)',
         amount: 5,
         currency: 'USD',
         stripeUrl: stripe5Url,
@@ -230,17 +223,14 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             $5.00 USD
           </div>
 
-          {/* Beneficios claros explicados - 2 VIDEOS */}
+          {/* Beneficios incluidos limpios y directos */}
           <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-left space-y-2 my-1 text-xs">
-            <div className="text-[11px] font-black uppercase tracking-wide text-zinc-500">
-              {tx.includedHeader}
-            </div>
-            <div className="flex items-start gap-1.5 text-xs text-zinc-800 leading-snug font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+            <div className="flex items-center gap-2 text-zinc-800 font-semibold">
+              <Sparkles className="w-4 h-4 text-rose-500 shrink-0" />
               <span>{tx.benefit1}</span>
             </div>
-            <div className="flex items-start gap-1.5 text-xs text-rose-600 leading-snug font-bold">
-              <Gift className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+            <div className="flex items-center gap-2 text-rose-600 font-bold">
+              <Gift className="w-4 h-4 text-rose-500 shrink-0" />
               <span>{tx.benefit2}</span>
             </div>
           </div>
