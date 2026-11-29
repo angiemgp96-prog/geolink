@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { getStripePaymentUrl } from '../utils/stripeLinks';
 import { detectLanguage, SupportedLanguage } from '../data/translations';
 import { CurrencyDualDisplay } from './CurrencyDualDisplay';
+import { CountryFlag } from './CountryFlag';
 import { formatDualPrice } from '../utils/currencyConverter';
 import { Lock, Sparkles, MessageCircle, CreditCard, Send, CheckCircle, ExternalLink, ShieldCheck, Flame, Gift } from 'lucide-react';
 
@@ -233,18 +234,18 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
           {!dual.isUsdNative ? (
             <div className="pt-0.5 space-y-0.5">
               <div className="text-3xl font-black text-zinc-900 flex items-center justify-center gap-2">
-                <span>{dual.flag}</span>
+                <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="lg" />
                 <span>{dual.localFormatted}</span>
               </div>
               <div className="text-xs font-bold text-zinc-500 flex items-center justify-center gap-1.5" title={dual.rateNotice}>
-                <span>🇺🇸</span>
+                <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
                 <span>$5.00 USD</span>
                 <span className="text-[10px] text-zinc-400 font-normal">({dual.rateNotice})</span>
               </div>
             </div>
           ) : (
             <div className="text-3xl font-black text-zinc-900 pt-0.5 flex items-center justify-center gap-2">
-              <span>🇺🇸</span>
+              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="lg" />
               <span>$5.00 USD</span>
             </div>
           )}
@@ -263,15 +264,30 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             </div>
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>
-                {lang === 'en' ? 'Free explicit content of your choice' :
-                 lang === 'pt' ? 'Conteúdo explícito grátis à sua escolha' :
-                 lang === 'fr' ? 'Contenu explicite gratuit de votre choix' :
-                 lang === 'de' ? 'Gratis expliziter Inhalt deiner Wahl' :
-                 lang === 'it' ? 'Contenuto esplicito gratis a tua scelta' :
-                 'Contenido explícito gratis a tu elección'}
-                {' '}
-                {!dual.isUsdNative ? `(${dual.flag} ${dual.localFormatted} · 🇺🇸 $5 USD) 🎁` : '(🇺🇸 $5 USD) 🎁'}
+              <span className="flex items-center gap-1 flex-wrap">
+                <span>
+                  {lang === 'en' ? 'Free explicit content of your choice' :
+                   lang === 'pt' ? 'Conteúdo explícito grátis à sua escolha' :
+                   lang === 'fr' ? 'Contenu explicite gratuit de votre choix' :
+                   lang === 'de' ? 'Gratis expliziter Inhalt deiner Wahl' :
+                   lang === 'it' ? 'Contenuto esplicito gratis a tua scelta' :
+                   'Contenido explícito gratis a tu elección'}
+                </span>
+                {!dual.isUsdNative ? (
+                  <span className="inline-flex items-center gap-1 font-bold">
+                    (<CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="xs" />
+                    <span>{dual.localFormatted}</span>
+                    <span>·</span>
+                    <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                    <span>$5 USD</span>)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-bold">
+                    (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                    <span>$5 USD</span>)
+                  </span>
+                )}
+                <span>🎁</span>
               </span>
             </div>
             <div className="flex items-center gap-2 text-indigo-600 font-semibold">
@@ -309,13 +325,19 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             {!dual.isUsdNative ? (
               <span className="flex items-center gap-1.5 flex-wrap justify-center text-center">
                 <span>{lang === 'en' ? 'Pay' : (lang === 'pt' ? 'Pagar' : (lang === 'fr' ? 'Payer' : (lang === 'de' ? 'Zahlen' : (lang === 'it' ? 'Paga' : 'Pagar'))))}</span>
-                <span className="font-black text-amber-200">{dual.flag} {dual.localFormatted}</span>
-                <span className="text-white/85 text-[11px] font-semibold">(🇺🇸 $5.00 USD)</span>
+                <span className="inline-flex items-center gap-1 font-black text-amber-200">
+                  <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="sm" />
+                  <span>{dual.localFormatted}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-white/85 text-[11px] font-semibold">
+                  (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                  <span>$5.00 USD</span>)
+                </span>
                 <span>{lang === 'en' ? 'to Enter' : (lang === 'pt' ? 'para Entrar' : (lang === 'fr' ? 'pour Entrer' : (lang === 'de' ? '& Eintreten' : (lang === 'it' ? 'per Entrare' : 'para Ingresar'))))}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
-                <span>🇺🇸</span>
+                <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="sm" />
                 <span>{tx.payBtn}</span>
               </span>
             )}

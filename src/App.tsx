@@ -232,12 +232,54 @@ export default function App() {
     }
   });
 
+  // Auto-recarga obligatoria (F5) tras cada deploy para que nadie se quede con código viejo
+  useEffect(() => {
+    let checking = false;
+    const checkVersion = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const res = await fetch(`/api/version?_t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.deployId) {
+            const savedDeployId = localStorage.getItem('geolink_deploy_build_id');
+            if (savedDeployId && savedDeployId !== data.deployId) {
+              localStorage.setItem('geolink_deploy_build_id', data.deployId);
+              // Conservar el acceso activo y recargar limpiamente
+              window.location.reload();
+              return;
+            }
+            localStorage.setItem('geolink_deploy_build_id', data.deployId);
+          }
+        }
+      } catch {}
+      finally {
+        checking = false;
+      }
+    };
+
+    checkVersion();
+    const interval = setInterval(checkVersion, 25000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') checkVersion();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
   // Persistir acceso en localStorage para que PublicCreatorView lo pueda leer (el ?access= ya fue borrado por replaceState)
   React.useEffect(() => {
     if (hasManualAccessLink) {
       try {
         localStorage.setItem('geolink_colombia_page_unlocked', 'true');
+        localStorage.setItem('geolink_international_page_unlocked', 'true');
         localStorage.setItem('geolink_usa_store_unlocked', 'true');
+        // Permitir elegir su video gratis incluido limpiamente
+        localStorage.removeItem('geolink_claimed_free_entry_item');
       } catch {}
     }
   }, [hasManualAccessLink]);
@@ -246,7 +288,8 @@ export default function App() {
     try {
       const p = new URLSearchParams(window.location.search);
       if (p.has('access') || p.has('code') || p.has('pass') || p.has('unlock') || p.has('token')) return true;
-      return localStorage.getItem('geolink_colombia_page_unlocked') === 'true';
+      return localStorage.getItem('geolink_colombia_page_unlocked') === 'true' ||
+             localStorage.getItem('geolink_international_page_unlocked') === 'true';
     } catch {
       return false;
     }
@@ -712,7 +755,14 @@ export default function App() {
                 <InternationalAccessGate
                   creator={currentCreator}
                   visitorCountryCode={simulatedCountry || visitorLocation.countryCode}
-                  onUnlocked={() => setIsColombiaPageUnlocked(true)}
+                  onUnlocked={() => {
+                    setIsColombiaPageUnlocked(true);
+                    try {
+                      localStorage.setItem('geolink_colombia_page_unlocked', 'true');
+                      localStorage.setItem('geolink_international_page_unlocked', 'true');
+                      localStorage.setItem('geolink_usa_store_unlocked', 'true');
+                    } catch {}
+                  }}
                   onOpenAdminLogin={() => setIsAdminLoginModalOpen(true)}
                 />
               ) : isCleanHomeMode ? (

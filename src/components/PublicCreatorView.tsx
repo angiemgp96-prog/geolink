@@ -6,6 +6,7 @@ import { api } from '../services/api';
 import { BigoHlsPlayer } from './BigoHlsPlayer';
 import { getStripePaymentUrl, getShiftedPromoPrice } from '../utils/stripeLinks';
 import { formatDualPrice } from '../utils/currencyConverter';
+import { CountryFlag } from './CountryFlag';
 
 interface PublicCreatorViewProps {
   creator: CreatorProfile;
@@ -536,15 +537,42 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                       : '🎁 Pick your free explicit content included with your pass'}
                   </div>
                   <div className="text-[11px] text-zinc-600">
-                    {isColombia
-                      ? 'Toca en tu favorito del catálogo (🇨🇴 $35.000 COP) para recibirlo en privado.'
-                      : (() => {
-                          const dual5 = formatDualPrice(5, visitorCountry);
-                          return !dual5.isUsdNative
-                            ? `Tap on your favorite from the store (${dual5.flag} ${dual5.localFormatted} · 🇺🇸 $5 USD) to receive it in private.`
-                            : 'Tap on your favorite from the store (🇺🇸 $5 USD) to receive it in private.';
-                        })()
-                    }
+                    {isColombia ? (
+                      <span className="inline-flex items-center gap-1 flex-wrap">
+                        <span>Toca en tu favorito del catálogo</span>
+                        <span className="inline-flex items-center gap-1 font-bold">
+                          (<CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
+                          <span>$35.000 COP</span>)
+                        </span>
+                        <span>para recibirlo en privado.</span>
+                      </span>
+                    ) : (
+                      (() => {
+                        const dual5 = formatDualPrice(5, visitorCountry);
+                        return !dual5.isUsdNative ? (
+                          <span className="inline-flex items-center gap-1 flex-wrap">
+                            <span>Tap on your favorite from the store</span>
+                            <span className="inline-flex items-center gap-1 font-bold">
+                              (<CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
+                              <span>{dual5.localFormatted}</span>
+                              <span>·</span>
+                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                              <span>$5 USD</span>)
+                            </span>
+                            <span>to receive it in private.</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 flex-wrap">
+                            <span>Tap on your favorite from the store</span>
+                            <span className="inline-flex items-center gap-1 font-bold">
+                              (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                              <span>$5 USD</span>)
+                            </span>
+                            <span>to receive it in private.</span>
+                          </span>
+                        );
+                      })()
+                    )}
                   </div>
                 </div>
               </div>
@@ -562,11 +590,11 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
               const prices = getCalculatedPrices(item.price, item.id);
               const isLatest = latest2VideoIds.includes(item.id);
 
-              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5 USD internacional)
-              const isEligibleIncluded = !hasClaimedFreeItem && (
+              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5-10 USD internacional)
+              const isEligibleIncluded = !hasClaimedFreeItem && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
                 isColombia
                   ? (prices.originalFormatted.includes('35.000') || item.price <= 10)
-                  : (prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00') || item.price <= 5 || item.price <= 10)
+                  : (item.price <= 10 || prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00'))
               );
 
               const handleCardClick = () => {
@@ -587,18 +615,9 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                       ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
                       : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
                   );
-                  // 1. Intentar abrir la aplicacion nativa de Telegram directamente sin pasar por navegador
-                                    const appTgUrl = `tg://resolve?domain=Angieguz69&text=${claimMsg}`;
-                                    // 2. Fallback web usando telegram.me / t.me
-                                    const webTgUrl = `https://telegram.me/Angieguz69?text=${claimMsg}`;
-                                    try {
-                                      window.location.href = appTgUrl;
-                                      setTimeout(() => {
-                                        window.open(webTgUrl, '_blank');
-                                      }, 600);
-                                    } catch {
-                                      window.open(webTgUrl, '_blank');
-                                    }
+                  // Redirección limpia y universal a Telegram (funciona al 100% en iOS Safari, Android y PC sin bloqueos)
+                  const tgUrl = `https://t.me/Angieguz69?text=${claimMsg}`;
+                  window.location.href = tgUrl;
                 } else if (isColombia) {
                   // Para visitantes en Colombia: modal exclusivo con Mercado Pago y Nequi Llave Bre-B
                   onOpenPurchaseModal(item);
@@ -762,14 +781,15 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                         ) : !isOutsideColombia ? (
                           /* 🇨🇴 COLOMBIA */
                           <div>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
-                                <span>🇨🇴</span>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1.5">
+                                <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="sm" />
                                 <span>{prices.hasDiscount ? prices.discountedFormatted : prices.originalFormatted}</span>
                               </span>
                               {prices.hasDiscount && (
-                                <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold">
-                                  🇨🇴 {prices.originalFormatted}
+                                <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold inline-flex items-center gap-1">
+                                  <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
+                                  <span>{prices.originalFormatted}</span>
                                 </span>
                               )}
                             </div>
@@ -784,22 +804,23 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                             if (!dual.isUsdNative) {
                               return (
                                 <div>
-                                  {/* Resaltar valor local del país primero en grande */}
-                                  <div className="flex items-baseline gap-1">
-                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
-                                      <span>{dual.flag}</span>
+                                  {/* Resaltar valor local del país primero en grande con bandera oficial */}
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1.5">
+                                      <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="sm" />
                                       <span>{dual.localFormatted}</span>
                                     </span>
                                     {origDual && (
-                                      <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold">
-                                        {origDual.localFormatted}
+                                      <span className="line-through text-[9px] sm:text-xs text-rose-400 opacity-80 font-bold inline-flex items-center gap-1">
+                                        <CountryFlag countryCode={origDual.countryCode} fallbackEmoji={origDual.flag} size="xs" />
+                                        <span>{origDual.localFormatted}</span>
                                       </span>
                                     )}
                                   </div>
 
                                   {/* Y abajo en secundario los dólares con bandera de USA */}
-                                  <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
-                                    <span>🇺🇸</span>
+                                  <div className="text-[10px] sm:text-[11px] font-bold text-zinc-500 flex items-center gap-1.5 mt-0.5" title={dual.rateNotice}>
+                                    <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
                                     <span>{dual.usdFormatted}</span>
                                     {prices.hasDiscount && (
                                       <span className="line-through text-[9px] text-zinc-400 font-medium">
@@ -812,9 +833,9 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                             } else {
                               return (
                                 <div>
-                                  <div className="flex items-baseline gap-1">
-                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1">
-                                      <span>🇺🇸</span>
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span className="text-sm sm:text-lg font-black text-zinc-900 flex items-center gap-1.5">
+                                      <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="sm" />
                                       <span>{dual.usdFormatted}</span>
                                     </span>
                                     {prices.hasDiscount && (

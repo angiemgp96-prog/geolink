@@ -94,6 +94,7 @@ if (typeof window !== 'undefined') {
 }
 
 export interface DualPriceResult {
+  countryCode: string;        // ej: "PA", "MX", "US"
   usdAmount: number;
   localAmount: number;
   usdFormatted: string;       // ej: "USD 5.00"
@@ -146,6 +147,7 @@ export function formatDualPrice(usdAmount: number, countryCode?: string): DualPr
   const rateNoticeNumber = rate >= 100 ? Math.round(rate).toLocaleString('es-CO') : rate.toFixed(4);
 
   return {
+    countryCode: details.countryCode,
     usdAmount,
     localAmount: localRaw,
     usdFormatted: `USD ${usdAmount.toFixed(2)}`,

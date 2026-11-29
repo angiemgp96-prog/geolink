@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
   X, Lock, Download, CheckCircle, CreditCard, ExternalLink,
   AlertCircle, Sparkles, ShieldCheck, ArrowRight, Phone, Send,
-  Loader2, RefreshCw,
+  Loader2, RefreshCw, Gift
 } from 'lucide-react';
 import { MediaItem, PurchaseRecord, PaymentMethodsVisibility } from '../types';
 import { api } from '../services/api';
 import { getShiftedPromoPrice } from '../utils/stripeLinks';
 import { formatDualPrice } from '../utils/currencyConverter';
+import { CountryFlag } from './CountryFlag';
+import { CurrencyDualDisplay } from './CurrencyDualDisplay';
 
 // ─── Configuración de enlaces estáticos ──────────────────────────────
 const PAYPAL_LINK    = 'https://www.paypal.com/paypalme/angieG473';
@@ -104,6 +106,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
   const [colombiaMultiplier, setColombiaMultiplier] = useState<number>(7);
   const [promoInternationalActive, setPromoInternationalActive] = useState<boolean>(false);
   const [promoColombiaActive, setPromoColombiaActive] = useState<boolean>(false);
+  const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('geolink_claimed_free_entry_item') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (!item) return;
@@ -456,7 +465,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                   {isColombia ? (
                     <>
                       <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
-                        <span>🇨🇴 {getFormattedModalPrice()}</span>
+                        <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="md" />
+                        <span>{getFormattedModalPrice()}</span>
                         {hasPromotionActive && (
                           <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
                             20% OFF
@@ -464,8 +474,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                         )}
                       </div>
                       {hasPromotionActive && (
-                        <div className="text-xs text-rose-400 font-bold line-through opacity-85">
-                          🇨🇴 {getOriginalFormattedModalPrice()}
+                        <div className="text-xs text-rose-400 font-bold line-through opacity-85 flex items-center gap-1">
+                          <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
+                          <span>{getOriginalFormattedModalPrice()}</span>
                         </div>
                       )}
                     </>
@@ -478,9 +489,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                       if (!dual.isUsdNative) {
                         return (
                           <>
-                            {/* Resalta el valor del país primero en grande con bandera */}
+                            {/* Resalta el valor del país primero en grande con bandera oficial */}
                             <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
-                              <span>{dual.flag}</span>
+                              <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="md" />
                               <span>{dual.localFormatted}</span>
                               {hasPromotionActive && (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
@@ -489,14 +500,15 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                               )}
                             </div>
                             {origDual && (
-                              <div className="text-xs text-rose-400 font-bold line-through opacity-85">
-                                {origDual.flag} {origDual.localFormatted}
+                              <div className="text-xs text-rose-400 font-bold line-through opacity-85 flex items-center gap-1">
+                                <CountryFlag countryCode={origDual.countryCode} fallbackEmoji={origDual.flag} size="xs" />
+                                <span>{origDual.localFormatted}</span>
                               </div>
                             )}
 
                             {/* Y abajo en secundario los dólares con bandera de USA */}
-                            <div className="text-xs font-bold text-amber-100/90 drop-shadow flex items-center gap-1 mt-0.5" title={dual.rateNotice}>
-                              <span>🇺🇸</span>
+                            <div className="text-xs font-bold text-amber-100/90 drop-shadow flex items-center gap-1.5 mt-0.5" title={dual.rateNotice}>
+                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
                               <span>{dual.usdFormatted}</span>
                               {hasPromotionActive && (
                                 <span className="line-through text-[10px] text-zinc-300 font-normal">
@@ -510,7 +522,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                         return (
                           <>
                             <div className="text-2xl font-black text-amber-300 drop-shadow-lg flex items-center gap-2">
-                              <span>🇺🇸</span>
+                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="md" />
                               <span>{dual.usdFormatted}</span>
                               {hasPromotionActive && (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
@@ -536,7 +548,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
             {/* Conversor Multimoneda estilo Stripe para fuera de Colombia */}
             {!isColombia && (
               <CurrencyDualDisplay
-                usdAmount={getFinalPriceNumber()}
+                usdAmount={getEffectiveUsdPrice()}
                 countryCode={visitorCountry}
                 className="mb-3"
               />
@@ -546,6 +558,32 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               <div className="mb-4 p-3 rounded-xl bg-red-950/80 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" /><span>{errorMessage}</span>
               </div>
+            )}
+
+            {/* Opción destacada para elegir como video gratis incluido con la entrada */}
+            {!hasClaimedFreeItem && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem('geolink_claimed_free_entry_item', 'true');
+                    setHasClaimedFreeItem(true);
+                  } catch {}
+                  const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
+                  const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
+                  const claimMsg = encodeURIComponent(
+                    isColombia
+                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
+                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
+                  );
+                  window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
+                }}
+                className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-black text-xs shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all border border-pink-300/40 hover:scale-[1.01]"
+              >
+                <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>{isColombia ? '🎁 Elegir este video gratis con mi entrada' : '🎁 Pick this video free with my entry pass'}</span>
+                <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
+              </button>
             )}
 
             <p className="text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-3">Selecciona método de pago:</p>

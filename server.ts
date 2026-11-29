@@ -392,6 +392,17 @@ async function detectCountryCode(req: express.Request): Promise<string> {
 }
 
 // ----------------------------------------------------
+const SERVER_BOOT_TIME = String(Date.now());
+
+// Endpoint de versión/deploy para auto-recarga obligatoria en clientes activos
+app.get("/api/version", (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.json({
+    deployId: process.env.RENDER_GIT_COMMIT || SERVER_BOOT_TIME,
+    timestamp: Date.now()
+  });
+});
+
 // 1. GEO-IP LOCATION & BLOCKING ENDPOINTS
 // ----------------------------------------------------
 

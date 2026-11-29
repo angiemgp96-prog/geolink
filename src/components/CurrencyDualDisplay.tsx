@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatDualPrice, DualPriceResult } from '../utils/currencyConverter';
+import { CountryFlag } from './CountryFlag';
 
 interface CurrencyDualDisplayProps {
   usdAmount: number;
@@ -27,7 +28,7 @@ export const CurrencyDualDisplay: React.FC<CurrencyDualDisplayProps> = ({
   if (dual.isUsdNative) {
     return (
       <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-zinc-100 border border-zinc-200 text-xs font-black text-zinc-900 ${className}`}>
-        <span>🇺🇸</span>
+        <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
         <span>{dual.usdFormatted}</span>
       </div>
     );
@@ -36,8 +37,8 @@ export const CurrencyDualDisplay: React.FC<CurrencyDualDisplayProps> = ({
   if (compact) {
     return (
       <div className={`flex flex-col items-start gap-0.5 ${className}`}>
-        <div className="flex items-center gap-1 text-[11px] font-bold text-zinc-800">
-          <span>{dual.flag}</span>
+        <div className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-800">
+          <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="xs" />
           <span>{dual.localFormatted}</span>
           <span className="text-zinc-400 font-normal">({dual.usdFormatted})</span>
         </div>
@@ -65,7 +66,7 @@ export const CurrencyDualDisplay: React.FC<CurrencyDualDisplayProps> = ({
               : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100'
           }`}
         >
-          <span className="text-base">{dual.flag}</span>
+          <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="sm" />
           <span>{dual.localFormatted}</span>
         </button>
 
@@ -79,7 +80,7 @@ export const CurrencyDualDisplay: React.FC<CurrencyDualDisplayProps> = ({
               : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100'
           }`}
         >
-          <span className="text-base">🇺🇸</span>
+          <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="sm" />
           <span>{dual.usdFormatted}</span>
         </button>
       </div>
