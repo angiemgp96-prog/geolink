@@ -60,9 +60,10 @@ interface PurchaseModalProps {
   item: MediaItem | null;
   onClose: () => void;
   onPurchaseSuccess?: (record: PurchaseRecord) => void;
+  internationalGateEnabled?: boolean;
 }
 
-export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onPurchaseSuccess }) => {
+export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onPurchaseSuccess, internationalGateEnabled }) => {
   const [screen, setScreen]             = useState<Screen>('select');
   const [isLoading, setIsLoading]       = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -107,13 +108,26 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
   const [colombiaMultiplier, setColombiaMultiplier] = useState<number>(7);
   const [promoInternationalActive, setPromoInternationalActive] = useState<boolean>(false);
   const [promoColombiaActive, setPromoColombiaActive] = useState<boolean>(false);
+  const [fetchedIntlGate, setFetchedIntlGate] = useState<boolean>(true);
   const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('geolink_claimed_free_entry_item') === 'true';
+      if (localStorage.getItem('geolink_claimed_free_entry_item') === 'true') {
+        return true;
+      }
+      const firstEntrySession = sessionStorage.getItem('geolink_first_entry_session_active');
+      const storeEnteredBefore = localStorage.getItem('geolink_store_initial_entry_done');
+      if (storeEnteredBefore === 'true' && !firstEntrySession) {
+        return true;
+      }
+      return false;
     } catch {
       return false;
     }
   });
+
+  const effectiveInternationalGateEnabled = typeof internationalGateEnabled === 'boolean'
+    ? internationalGateEnabled
+    : fetchedIntlGate;
 
   const hasStoreAccessUnlocked = (() => {
     try {
@@ -134,6 +148,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
         setVisitorCountry(loc.countryCode.toUpperCase());
       }
     }).catch(() => {});
+    if (typeof internationalGateEnabled !== 'boolean') {
+      api.getInternationalGateSetting().then(setFetchedIntlGate).catch(() => {});
+    }
     api.getGlobalDiscount().then(res => {
       setGlobalDiscount(res.discountPercentage);
       if (res.colombiaMultiplier !== undefined && res.colombiaMultiplier !== null) {
@@ -468,7 +485,11 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                     e.currentTarget.src = FALLBACK_POSTIMG_MAP[item.id];
                   }
                 }}
-                className="w-full h-full object-cover blur-[2px] opacity-90 scale-102"
+                className={`w-full h-full object-cover opacity-90 ${
+                  (!isColombia && !effectiveInternationalGateEnabled)
+                    ? 'blur-[14px] scale-110'
+                    : 'blur-[2px] scale-102'
+                }`}
               />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
                 <div className="w-10 h-10 rounded-full bg-indigo-600/30 border border-indigo-400/60 flex items-center justify-center backdrop-blur-md">
@@ -573,33 +594,35 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               </div>
             )}
 
-            {/* Opción destacada para elegir como video gratis incluido con la entrada (SÓLO si tiene acceso y cumple el tope de precio) */}
+            {/* Opción destacada para elegir como contenido gratis incluido con la entrada (SÓLO si tiene acceso, aplica entrada y cumple el tope de precio) */}
             {(() => {
               const lang = detectLanguage(visitorCountry);
+              const maxFreeUsd = promoInternationalActive ? 5.01 : 10.01;
               const isEligibleForFreeGift = Boolean(
                 hasStoreAccessUnlocked &&
                 !hasClaimedFreeItem &&
+                (isColombia || effectiveInternationalGateEnabled) &&
                 item &&
                 item.type !== 'bundle' &&
                 item.id !== 'acceso_full_cat_actual' &&
                 (isColombia
-                  ? (getExactCopPriceNumber() <= 35000 || Number(item.price) <= 5)
-                  : (getEffectiveUsdPrice() <= 5.01 || Number(item.price) <= 5.01))
+                  ? getExactCopPriceNumber() <= 35000
+                  : getEffectiveUsdPrice() <= maxFreeUsd)
               );
 
               if (!isEligibleForFreeGift) return null;
 
               const freeGiftBtnText = (lang === 'en')
-                ? '🎁 GET THIS VIDEO FREE ON TELEGRAM ↗'
+                ? 'GET THIS FREE ON TELEGRAM'
                 : (lang === 'pt')
-                ? '🎁 PEDIR ESTE VÍDEO GRÁTIS NO TELEGRAM ↗'
+                ? 'PEDIR GRÁTIS NO TELEGRAM'
                 : (lang === 'fr')
-                ? '🎁 DEMANDER CETTE VIDÉO GRATUITE SUR TELEGRAM ↗'
+                ? 'DEMANDER GRATUITEMENT SUR TELEGRAM'
                 : (lang === 'de')
-                ? '🎁 DIESES VIDEO GRATIS AUF TELEGRAM ANFORDERN ↗'
+                ? 'GRATIS AUF TELEGRAM ANFORDERN'
                 : (lang === 'it')
-                ? '🎁 RICHIEDI QUESTO VIDEO GRATIS SU TELEGRAM ↗'
-                : '🎁 PEDIR ESTE VIDEO GRATIS POR TELEGRAM ↗';
+                ? 'RICHIEDI GRATIS SU TELEGRAM'
+                : 'PEDIR GRATIS POR TELEGRAM';
 
               return (
                 <button
@@ -610,11 +633,14 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                       setHasClaimedFreeItem(true);
                     } catch {}
                     const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
+                    const activeAccessCode = (localStorage.getItem('geolink_active_access_code') || '').trim();
                     const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
+                    const codeLine = activeAccessCode ? `\n🔑 Código de acceso: ${activeAccessCode}` : '';
+                    const mediaEmoji = item.type === 'video' ? '🎥' : '📸';
                     const claimMsg = encodeURIComponent(
                       lang === 'es'
-                        ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
-                        : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
+                        ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
+                        : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
                     );
                     window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
                   }}
@@ -1457,7 +1483,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               </div>
             </div>
             <a id="download-media-button"
-              href={countryCode === 'CO' ? 'https://t.me/Angieguz69' : (completedPurchase.downloadUrl || item.downloadUrl || 'https://t.me/+BzLMicXEu3cxNDFh')}
+              href={isColombia ? 'https://t.me/Angieguz69' : (completedPurchase.downloadUrl || item.downloadUrl || 'https://t.me/+BzLMicXEu3cxNDFh')}
               target="_blank" rel="noreferrer"
               className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all">
               <Send className="w-5 h-5 fill-slate-950" />

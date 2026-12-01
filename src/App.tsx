@@ -145,8 +145,10 @@ export default function App() {
       if (data.isInternationalPageGate) {
         const savedGateContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
         const gateContactLine = savedGateContact ? `\n👤 Mi contacto: ${savedGateContact}` : '';
+        const paidAmount = data.amount ? Number(data.amount) : 10;
+        const amountLabel = data.isPromo || paidAmount <= 5 ? '$5.00 USD (Promo)' : `$${paidAmount.toFixed(2)} USD`;
         const gateMsg = encodeURIComponent(
-          `¡Hola Angelina! 💋 Acabo de realizar el pago por Stripe para ingresar a tu Tienda Web.${gateContactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
+          `¡Hola Angelina! 💋 Acabo de realizar el pago de ${amountLabel} por Stripe para ingresar a tu Tienda Web.${gateContactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
         );
         window.location.href = `https://t.me/Angieguz69?text=${gateMsg}`;
         return;
@@ -221,12 +223,38 @@ export default function App() {
   const [requireLeadCapture, setRequireLeadCapture] = useState<boolean>(true);
 
   // ─── Acceso por link manual (?access=, ?code=, ?pass=, ?unlock=, ?token=) ───
-  // Se detecta UNA VEZ al cargar la página, antes de que replaceState borre la URL.
-  // Cualquier código en estos parámetros abre la tienda directamente SIN validar Supabase.
+  // Se detecta y persiste SINCRÓNICAMENTE antes de montar PublicCreatorView para evitar condiciones de carrera.
+  // Cada código único solo habilita el regalo gratis la PRIMERA vez que se usa en este dispositivo.
   const [hasManualAccessLink] = useState<boolean>(() => {
     try {
       const p = new URLSearchParams(window.location.search);
-      return p.has('access') || p.has('code') || p.has('pass') || p.has('unlock') || p.has('token');
+      const rawCode = (p.get('access') || p.get('code') || p.get('pass') || p.get('unlock') || p.get('token') || '').trim();
+      const hasLink = p.has('access') || p.has('code') || p.has('pass') || p.has('unlock') || p.has('token');
+      if (hasLink) {
+        localStorage.setItem('geolink_colombia_page_unlocked', 'true');
+        localStorage.setItem('geolink_international_page_unlocked', 'true');
+        localStorage.setItem('geolink_usa_store_unlocked', 'true');
+        if (rawCode) {
+          localStorage.setItem('geolink_active_access_code', rawCode);
+        }
+
+        const codeKey = (rawCode || 'manual_link').toLowerCase();
+        let usedCodes: string[] = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem('geolink_used_access_codes') || '[]');
+          if (Array.isArray(parsed)) usedCodes = parsed;
+        } catch {}
+
+        // Solo si es un código NUEVO nunca usado antes en este navegador, habilitar el regalo de primer ingreso
+        if (!usedCodes.includes(codeKey)) {
+          usedCodes.push(codeKey);
+          localStorage.setItem('geolink_used_access_codes', JSON.stringify(usedCodes.slice(-30)));
+          localStorage.removeItem('geolink_claimed_free_entry_item');
+          localStorage.removeItem('geolink_store_initial_entry_done');
+          sessionStorage.setItem('geolink_first_entry_session_active', 'true');
+        }
+      }
+      return hasLink;
     } catch {
       return false;
     }
@@ -271,17 +299,21 @@ export default function App() {
     };
   }, []);
 
-  // Persistir acceso en localStorage para que PublicCreatorView lo pueda leer (el ?access= ya fue borrado por replaceState)
+  // Limpiar los parámetros de acceso de la URL sin borrar ?media= si existiera
   React.useEffect(() => {
     if (hasManualAccessLink) {
       try {
-        localStorage.setItem('geolink_colombia_page_unlocked', 'true');
-        localStorage.setItem('geolink_international_page_unlocked', 'true');
-        localStorage.setItem('geolink_usa_store_unlocked', 'true');
-        // Permitir elegir su video gratis incluido limpiamente en su primer ingreso
-        localStorage.removeItem('geolink_claimed_free_entry_item');
-        localStorage.removeItem('geolink_store_initial_entry_done');
-        sessionStorage.setItem('geolink_first_entry_session_active', 'true');
+        const url = new URL(window.location.href);
+        let changed = false;
+        ['access', 'code', 'pass', 'unlock', 'token'].forEach((k) => {
+          if (url.searchParams.has(k)) {
+            url.searchParams.delete(k);
+            changed = true;
+          }
+        });
+        if (changed) {
+          window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : ''));
+        }
       } catch {}
     }
   }, [hasManualAccessLink]);
@@ -548,10 +580,11 @@ export default function App() {
               if (verifyRes.purchase.mediaId === 'acceso_pagina_colombia') {
                 await api.autoApproveMercadoPagoColombiaAccess();
                 setIsColombiaPageUnlocked(true);
-            setIsUsaStoreUnlocked(true);
-            try {
-              localStorage.setItem('geolink_usa_store_unlocked', 'true');
-            } catch {}
+                setIsUsaStoreUnlocked(true);
+                try {
+                  localStorage.setItem('geolink_colombia_page_unlocked', 'true');
+                  localStorage.setItem('geolink_usa_store_unlocked', 'true');
+                } catch {}
                 window.location.href = window.location.pathname;
                 return;
               } else {
@@ -702,7 +735,12 @@ export default function App() {
             ((visitorLocation.countryCode === 'CO' || simulatedCountry === 'CO') && !isColombiaPageUnlocked && !isAdminLoggedIn && !isBypassedWith0777 && !hasManualAccessLink) ? (
               <ColombiaAccessGate
                 creator={currentCreator}
-                onUnlocked={() => setIsColombiaPageUnlocked(true)}
+                onUnlocked={() => {
+                  setIsColombiaPageUnlocked(true);
+                  try {
+                    localStorage.setItem('geolink_colombia_page_unlocked', 'true');
+                  } catch {}
+                }}
                 onOpenAdminLogin={() => setIsAdminLoginModalOpen(true)}
               />
             ) : (
@@ -778,6 +816,7 @@ export default function App() {
                   mediaItems={mediaItems}
                   unlockedMediaIds={unlockedMediaIds}
                   unlockedTokensMap={unlockedTokensMap}
+                  internationalGateEnabled={internationalGateEnabled}
                   onOpenPurchaseModal={(item) => setSelectedMediaForPurchase(item)}
                 />
               )
@@ -804,6 +843,7 @@ export default function App() {
       {selectedMediaForPurchase && (
         <PurchaseModal
           item={selectedMediaForPurchase}
+          internationalGateEnabled={internationalGateEnabled}
           onClose={() => {
             setSelectedMediaForPurchase(null);
             try {

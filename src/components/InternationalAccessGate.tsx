@@ -34,10 +34,10 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Acceso a la Tienda Web',
     subtitle: 'Entrada para explorar el perfil exclusivo y catálogo de',
     benefit1: 'Video explícito de bienvenida 💋',
-    benefit2: 'Contenido explícito gratis a tu elección ($5 USD) 🎁',
+    benefit2: 'Contenido explícito gratis a tu elección 🎁',
     benefit3: 'Mi contacto de chat privado 💬',
     contactPlaceholder: 'Tu WhatsApp o @Telegram (opcional)',
-    payBtn: 'Pagar $5.00 USD para Ingresar',
+    payBtn: 'Pagar para Ingresar',
     instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tu contenido',
     sendReceiptBtn: 'Ya pagué — Enviar Comprobante a Telegram',
     sentNotice: 'Redirigiendo a Telegram al volver del pago para entregarte tu contenido.',
@@ -47,10 +47,10 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Website Store Entry Pass',
     subtitle: 'Entry pass to explore the exclusive profile & store of',
     benefit1: 'Exclusive explicit welcome video 💋',
-    benefit2: 'Free explicit content of your choice ($5 USD) 🎁',
+    benefit2: 'Free explicit content of your choice 🎁',
     benefit3: 'My private chat contact 💬',
     contactPlaceholder: 'Your WhatsApp or @Telegram (optional)',
-    payBtn: 'Pay $5.00 USD to Enter',
+    payBtn: 'Pay to Enter',
     instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your content',
     sendReceiptBtn: 'I already paid — Send Receipt on Telegram',
     sentNotice: 'Return here after paying to open Telegram and receive your content.',
@@ -60,10 +60,10 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Acesso à Loja do Site',
     subtitle: 'Entrada para explorar o perfil exclusivo e catálogo de',
     benefit1: 'Vídeo explícito de boas-vindas 💋',
-    benefit2: 'Conteúdo explícito grátis à sua escolha ($5 USD) 🎁',
+    benefit2: 'Conteúdo explícito grátis à sua escolha 🎁',
     benefit3: 'Meu contato de chat privado 💬',
     contactPlaceholder: 'Seu WhatsApp ou @Telegram (opcional)',
-    payBtn: 'Pagar $5.00 USD para Entrar',
+    payBtn: 'Pagar para Entrar',
     instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seu conteúdo',
     sendReceiptBtn: 'Já paguei — Enviar Comprobante no Telegram',
     sentNotice: 'Ao concluir o pagamento e voltar, você receberá seu conteúdo no Telegram.',
@@ -73,10 +73,10 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Accès à la Boutique du Site',
     subtitle: 'Accès pour explorer le profil exclusif et la boutique de',
     benefit1: 'Vidéo explicite de bienvenue 💋',
-    benefit2: 'Contenu explicite gratuit de votre choix (5 $ USD) 🎁',
+    benefit2: 'Contenu explicite gratuit de votre choix 🎁',
     benefit3: 'Mon contact de chat privé 💬',
     contactPlaceholder: 'Votre WhatsApp ou @Telegram (optionnel)',
-    payBtn: 'Payer 5,00 $ USD pour Entrer',
+    payBtn: 'Payer pour Entrer',
     instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir votre contenu',
     sendReceiptBtn: "J'ai payé — Envoyer le reçu sur Telegram",
     sentNotice: 'Revenez ici après le paiement pour recevoir votre contenu sur Telegram.',
@@ -86,10 +86,10 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Zugang zum Webseiten-Shop',
     subtitle: 'Zugangspass zum exklusiven Profil und Shop von',
     benefit1: 'Explizites Willkommensvideo 💋',
-    benefit2: 'Gratis expliziter Inhalt deiner Wahl (5 $ USD) 🎁',
+    benefit2: 'Gratis expliziter Inhalt deiner Wahl 🎁',
     benefit3: 'Mein privater Chat-Kontakt 💬',
     contactPlaceholder: 'Dein WhatsApp oder @Telegram (optional)',
-    payBtn: '5,00 $ USD zahlen & Eintreten',
+    payBtn: 'Zahlen & Eintreten',
     instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deinen Inhalt',
     sendReceiptBtn: 'Bereits bezahlt — Beleg auf Telegram senden',
     sentNotice: 'Kehre nach der Zahlung hierher zurück, um deinen Inhalt auf Telegram zu erhalten.',
@@ -99,14 +99,14 @@ const GATE_TEXTS: Record<SupportedLanguage, {
     badge: 'Accesso al Negozio del Sito',
     subtitle: 'Ingresso per esplorare il profilo esclusivo e il catalogo di',
     benefit1: 'Video esplicito di benvenuto 💋',
-    benefit2: 'Contenuto esplicito gratis a tua scelta ($5 USD) 🎁',
+    benefit2: 'Contenuto esplicito gratis a tua scelta 🎁',
     benefit3: 'Il mio contatto di chat privata 💬',
     contactPlaceholder: 'Il tuo WhatsApp o @Telegram (opzionale)',
-    payBtn: 'Paga $5.00 USD per Entrare',
+    payBtn: 'Paga per Entrare',
     instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per il tuo contenuto',
     sendReceiptBtn: 'Ho già pagato — Invia ricevuta su Telegram',
-    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenido su Telegram.',
-    footerChat: 'Supporto directo su Telegram',
+    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenuto su Telegram.',
+    footerChat: 'Supporto diretto su Telegram',
   },
 };
 
@@ -125,6 +125,17 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
     }
   });
   const [hasClickedPay, setHasClickedPay] = useState(false);
+  const [promoInternationalActive, setPromoInternationalActive] = useState(false);
+
+  useEffect(() => {
+    api.getGlobalDiscount()
+      .then((res) => {
+        if (typeof res?.promoInternationalActive === 'boolean') {
+          setPromoInternationalActive(res.promoInternationalActive);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -155,8 +166,10 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
   }, [onUnlocked]);
 
   const tx = GATE_TEXTS[lang] || GATE_TEXTS.es;
-  const stripe5Url = getStripePaymentUrl(5);
-  const dual = formatDualPrice(5, visitorCountryCode);
+  const entryUsd = promoInternationalActive ? 5 : 10;
+  const stripeEntryUrl = getStripePaymentUrl(entryUsd);
+  const dual = formatDualPrice(entryUsd, visitorCountryCode);
+  const origDual = promoInternationalActive ? formatDualPrice(10, visitorCountryCode) : null;
 
   const getEffectiveContact = () => {
     const direct = contactInfo.trim();
@@ -173,16 +186,17 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
     }
   };
 
-  const handlePay5UsdClick = () => {
+  const handlePayEntryClick = () => {
     getEffectiveContact();
     try {
       localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
-        mediaId: 'acceso_pagina_internacional_5usd',
-        mediaTitle: '🌍 Entrada Web Internacional ($5.00 USD · Video Bienvenida + Contenido a Elección)',
-        amount: 5,
+        mediaId: promoInternationalActive ? 'acceso_pagina_internacional_5usd' : 'acceso_pagina_internacional_10usd',
+        mediaTitle: `🌍 Entrada Web Internacional ($${entryUsd}.00 USD${promoInternationalActive ? ' Promo' : ''} · Video Bienvenida + Contenido a Elección)`,
+        amount: entryUsd,
         currency: 'USD',
-        stripeUrl: stripe5Url,
+        stripeUrl: stripeEntryUrl,
         isInternationalPageGate: true,
+        isPromo: promoInternationalActive,
         timestamp: Date.now(),
       }));
     } catch {}
@@ -193,11 +207,12 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
   const handleManualTelegramRedirect = () => {
     const cleanContact = getEffectiveContact();
     const contactLine = cleanContact ? `\n👤 Mi contacto: ${cleanContact}` : '';
+    const amountLabel = promoInternationalActive ? '$5.00 USD (Promo)' : '$10.00 USD';
     try {
       localStorage.removeItem('geolink_pending_telegram_payment');
     } catch {}
     const msg = encodeURIComponent(
-      `¡Hola Angelina! 💋 Acabo de realizar el pago por Stripe para ingresar a tu Tienda Web.${contactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
+      `¡Hola Angelina! 💋 Acabo de realizar el pago de ${amountLabel} por Stripe para ingresar a tu Tienda Web.${contactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
     );
     window.location.href = `https://t.me/${TELEGRAM_USER}?text=${msg}`;
   };
@@ -209,7 +224,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
         {/* Encabezado Compacto */}
         <div className="p-5 sm:p-6 bg-gradient-to-b from-rose-50/60 to-white border-b border-zinc-100 text-center space-y-2 relative text-zinc-900">
           <div className="flex items-center justify-between mb-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[10px] font-black uppercase">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-700 text-[10px] font-black uppercase">
               <span>🌍</span> {tx.badge}
             </div>
             <select
@@ -233,26 +248,52 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
           {/* Resaltar valor local primero con bandera y abajo dólares con bandera USA */}
           {!dual.isUsdNative ? (
             <div className="pt-0.5 space-y-0.5">
-              <div className="text-3xl font-black text-zinc-900 flex items-center justify-center gap-2">
+              <div className="text-3xl font-black text-zinc-900 flex items-center justify-center gap-2 flex-wrap">
                 <CountryFlag countryCode={dual.countryCode} fallbackEmoji={dual.flag} size="lg" />
                 <span>{dual.localFormatted}</span>
+                {promoInternationalActive && (
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
+                    🔥 PROMO
+                  </span>
+                )}
               </div>
-              <div className="text-xs font-bold text-zinc-500 flex items-center justify-center gap-1.5" title={dual.rateNotice}>
+              {origDual && (
+                <div className="text-xs font-bold text-rose-500 line-through opacity-85 flex items-center justify-center gap-1">
+                  <CountryFlag countryCode={origDual.countryCode} fallbackEmoji={origDual.flag} size="xs" />
+                  <span>{origDual.localFormatted}</span>
+                </div>
+              )}
+              <div className="text-xs font-bold text-zinc-500 flex items-center justify-center gap-1.5 flex-wrap" title={dual.rateNotice}>
                 <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                <span>$5.00 USD</span>
+                <span>${entryUsd}.00 USD</span>
+                {promoInternationalActive && (
+                  <span className="line-through text-zinc-400 font-normal">$10.00 USD</span>
+                )}
                 <span className="text-[10px] text-zinc-400 font-normal">({dual.rateNotice})</span>
               </div>
             </div>
           ) : (
-            <div className="text-3xl font-black text-zinc-900 pt-0.5 flex items-center justify-center gap-2">
-              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="lg" />
-              <span>$5.00 USD</span>
+            <div className="pt-0.5 space-y-0.5">
+              <div className="text-3xl font-black text-zinc-900 flex items-center justify-center gap-2">
+                <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="lg" />
+                <span>${entryUsd}.00 USD</span>
+                {promoInternationalActive && (
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600 text-white animate-pulse">
+                    🔥 PROMO
+                  </span>
+                )}
+              </div>
+              {promoInternationalActive && (
+                <div className="text-xs font-bold text-rose-500 line-through opacity-85">
+                  $10.00 USD
+                </div>
+              )}
             </div>
           )}
 
           {/* Conversor Multimoneda interactivo estilo Stripe */}
           <CurrencyDualDisplay
-            usdAmount={5}
+            usdAmount={entryUsd}
             countryCode={visitorCountryCode}
           />
 
@@ -279,12 +320,12 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
                     <span>{dual.localFormatted}</span>
                     <span>·</span>
                     <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                    <span>$5 USD</span>)
+                    <span>${entryUsd} USD</span>)
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 font-bold">
                     (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                    <span>$5 USD</span>)
+                    <span>${entryUsd} USD</span>)
                   </span>
                 )}
                 <span>🎁</span>
@@ -296,8 +337,8 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
             </div>
           </div>
 
-          <p className="text-[10px] text-zinc-400 leading-tight">
-            {tx.subtitle} <strong className="text-white">@{creator.handle}</strong>.
+          <p className="text-[10px] text-zinc-500 leading-tight">
+            {tx.subtitle} <strong className="text-zinc-900">@{creator.handle}</strong>.
           </p>
         </div>
 
@@ -314,11 +355,11 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
           </div>
 
           <a
-            id="pay-5usd-entry-button"
-            href={stripe5Url}
+            id="pay-entry-international-button"
+            href={stripeEntryUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={handlePay5UsdClick}
+            onClick={handlePayEntryClick}
             className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-xs uppercase tracking-wider shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer border border-indigo-400/40 hover:scale-[1.01]"
           >
             <CreditCard className="w-4 h-4 text-white shrink-0" />
@@ -331,28 +372,35 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
                 </span>
                 <span className="inline-flex items-center gap-1 text-white/85 text-[11px] font-semibold">
                   (<CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                  <span>$5.00 USD</span>)
+                  <span>${entryUsd}.00 USD</span>)
                 </span>
                 <span>{lang === 'en' ? 'to Enter' : (lang === 'pt' ? 'para Entrar' : (lang === 'fr' ? 'pour Entrer' : (lang === 'de' ? '& Eintreten' : (lang === 'it' ? 'per Entrare' : 'para Ingresar'))))}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
                 <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="sm" />
-                <span>{tx.payBtn}</span>
+                <span>
+                  {lang === 'en' ? `Pay $${entryUsd}.00 USD to Enter` :
+                   lang === 'pt' ? `Pagar $${entryUsd}.00 USD para Entrar` :
+                   lang === 'fr' ? `Payer ${entryUsd},00 $ USD pour Entrer` :
+                   lang === 'de' ? `${entryUsd},00 $ USD zahlen & Eintreten` :
+                   lang === 'it' ? `Paga $${entryUsd}.00 USD per Entrare` :
+                   `Pagar $${entryUsd}.00 USD para Ingresar`}
+                </span>
               </span>
             )}
             <ExternalLink className="w-3.5 h-3.5 text-white/90 shrink-0" />
           </a>
 
-          <p className="text-[10px] text-center text-indigo-200/80 font-medium leading-snug flex items-center justify-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <p className="text-[10px] text-center text-zinc-600 font-medium leading-snug flex items-center justify-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
             <span>{tx.instantNote}</span>
           </p>
 
           {hasClickedPay && (
-            <div className="space-y-2 pt-1 border-t border-white/10">
-              <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold text-center flex items-center justify-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+            <div className="space-y-2 pt-1 border-t border-zinc-200">
+              <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold text-center flex items-center justify-center gap-1.5">
+                <CheckCircle className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
                 <span>{tx.sentNotice}</span>
               </div>
 

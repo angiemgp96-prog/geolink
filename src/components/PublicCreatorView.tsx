@@ -13,6 +13,7 @@ interface PublicCreatorViewProps {
   mediaItems: MediaItem[];
   unlockedMediaIds?: string[];
   unlockedTokensMap?: Record<string, string>;
+  internationalGateEnabled?: boolean;
   onOpenPurchaseModal: (item: MediaItem) => void;
 }
 
@@ -57,11 +58,13 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   mediaItems,
   unlockedMediaIds = [],
   unlockedTokensMap = {},
+  internationalGateEnabled,
   onOpenPurchaseModal,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'video' | 'photo' | 'bundle'>('all');
   const [downloadedMediaIds, setDownloadedMediaIds] = useState<string[]>([]);
   const [lang, setLang] = useState<SupportedLanguage>('es');
+  const [fetchedIntlGate, setFetchedIntlGate] = useState<boolean>(true);
 
   // Animacion del Beso con efecto Zoom al entrar a la tienda (0.5s)
   const [showKiss, setShowKiss] = useState(false);
@@ -121,7 +124,26 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
     }).catch(() => {});
 
     api.getBigoLiveSettings().then(setBigoSettings).catch(() => {});
-  }, []);
+    if (typeof internationalGateEnabled !== 'boolean') {
+      api.getInternationalGateSetting().then(setFetchedIntlGate).catch(() => {});
+    }
+  }, [internationalGateEnabled]);
+
+  const effectiveInternationalGateEnabled = typeof internationalGateEnabled === 'boolean'
+    ? internationalGateEnabled
+    : fetchedIntlGate;
+
+  const hasStoreAccessUnlocked = (() => {
+    try {
+      return (
+        localStorage.getItem('geolink_colombia_page_unlocked') === 'true' ||
+        localStorage.getItem('geolink_international_page_unlocked') === 'true' ||
+        localStorage.getItem('geolink_usa_store_unlocked') === 'true'
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
@@ -257,6 +279,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
       return {
         originalFormatted: `${origCop.toLocaleString('es-CO')} COP`,
         discountedFormatted: `${discCop.toLocaleString('es-CO')} COP`,
+        finalNumericPrice: discCop,
         hasDiscount,
         discountPercent: promoColombiaActive ? 20 : 0,
         discountLabel
@@ -277,6 +300,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
       return {
         originalFormatted: `${origUsd.toFixed(2)} USD`,
         discountedFormatted: `${discUsd.toFixed(2)} USD`,
+        finalNumericPrice: discUsd,
         hasDiscount,
         discountPercent: promoInternationalActive && origUsd > 0 ? Math.round(((origUsd - discUsd) / origUsd) * 100) : 0,
         discountLabel
@@ -523,12 +547,12 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
           </div>
 
-          {/* Notificación limpia de contenido explícito gratis incluido */}
-          {!hasClaimedFreeItem && (
-            <div className="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-900 shadow-sm animate-fadeIn">
+          {/* Notificación limpia de contenido explícito gratis incluido (SOLO si tiene acceso desbloqueado y aplica entrada) */}
+          {(!hasClaimedFreeItem && hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled)) && (
+            <div className="px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-green-50 to-amber-50 border border-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-900 shadow-sm animate-fadeIn">
               <div className="flex items-center gap-2.5 text-center sm:text-left">
-                <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center shrink-0">
-                  <Gift className="w-4 h-4 text-rose-600" />
+                <div className="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
+                  <Gift className="w-4 h-4 text-emerald-600" />
                 </div>
                 <div>
                   <div className="font-extrabold text-zinc-900 text-xs sm:text-sm">
@@ -539,7 +563,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   <div className="text-[11px] text-zinc-600">
                     {isColombia ? (
                       <span className="inline-flex items-center gap-1 flex-wrap">
-                        <span>Toca en tu favorito del catálogo</span>
+                        <span>Toca el botón verde en tu favorito</span>
                         <span className="inline-flex items-center gap-1 font-bold">
                           (<CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
                           <span>$35.000 COP</span>)
@@ -548,36 +572,41 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                       </span>
                     ) : (
                       (() => {
-                        const dual5 = formatDualPrice(5, visitorCountry);
+                        const maxFreeUsd = promoInternationalActive ? 5 : 10;
+                        const dualCap = formatDualPrice(maxFreeUsd, visitorCountry);
                         return lang === 'es' ? (
                           <span className="inline-flex items-center gap-1 flex-wrap">
-                            <span>Toca en tu favorito del catálogo</span>
+                            <span>Toca el botón verde en tu favorito</span>
                             <span className="inline-flex items-center gap-1 font-bold">
-                              {!dual5.isUsdNative ? (
+                              <span>(</span>
+                              {!dualCap.isUsdNative ? (
                                 <>
-                                  <CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
-                                  <span>{dual5.localFormatted}</span>
+                                  <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
+                                  <span>{dualCap.localFormatted}</span>
                                   <span>·</span>
                                 </>
                               ) : null}
                               <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                              <span>$5 USD</span>)
+                              <span>${maxFreeUsd} USD</span>
+                              <span>)</span>
                             </span>
                             <span>para recibirlo en privado.</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 flex-wrap">
-                            <span>Tap on your favorite from the store</span>
+                            <span>Tap the green button on your favorite</span>
                             <span className="inline-flex items-center gap-1 font-bold">
-                              {!dual5.isUsdNative ? (
+                              <span>(</span>
+                              {!dualCap.isUsdNative ? (
                                 <>
-                                  <CountryFlag countryCode={dual5.countryCode} fallbackEmoji={dual5.flag} size="xs" />
-                                  <span>{dual5.localFormatted}</span>
+                                  <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
+                                  <span>{dualCap.localFormatted}</span>
                                   <span>·</span>
                                 </>
                               ) : null}
                               <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                              <span>$5 USD</span>)
+                              <span>${maxFreeUsd} USD</span>
+                              <span>)</span>
                             </span>
                             <span>to receive it in private.</span>
                           </span>
@@ -587,8 +616,8 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   </div>
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0 shadow-xs">
-                {lang === 'es' ? 'Toca en tu favorito' : 'Tap on your favorite'}
+              <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0 shadow-xs">
+                {lang === 'es' ? 'Toca botón verde' : 'Tap green button'}
               </span>
             </div>
           )}
@@ -600,13 +629,18 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
               const isUnlocked = isColombia && unlockedMediaIds.includes(item.id);
               const prices = getCalculatedPrices(item.price, item.id);
               const isLatest = latest2VideoIds.includes(item.id);
+              const maxFreeUsd = promoInternationalActive ? 5 : 10;
+              const canShowFreeGift = !hasClaimedFreeItem && hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled);
 
-              // Entrada incluye 2 videos: bienvenida + 1 a elección (hasta 35.000 COP en Colombia o hasta 5 USD internacional)
-              const isEligibleIncluded = !hasClaimedFreeItem && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
+              // Entrada incluye bienvenida + 1 contenido a elección (<= $35.000 COP en Colombia, o <= $10 USD normal / <= $5 USD en promo fuera de Colombia)
+              const isEligibleIncluded = canShowFreeGift && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
                 isColombia
-                  ? (prices.discountedFormatted.includes('35.000') || prices.originalFormatted.includes('35.000') || item.price <= 5)
-                  : (Number(item.price) <= 5.01 || prices.discountedFormatted.includes('5.00') || prices.originalFormatted.includes('5.00'))
+                  ? prices.finalNumericPrice <= 35000
+                  : prices.finalNumericPrice <= maxFreeUsd + 0.01
               );
+
+              // Blur 50% si el cobro de entrada fuera de Colombia está desactivado, 10% en caso contrario
+              const useStrongBlur = !isUnlocked && isOutsideColombia && !effectiveInternationalGateEnabled;
 
               const handleCardClick = () => {
                 if (isColombia && isUnlocked) {
@@ -620,11 +654,14 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                     setHasClaimedFreeItem(true);
                   } catch {}
                   const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
+                  const activeAccessCode = (localStorage.getItem('geolink_active_access_code') || '').trim();
                   const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
+                  const codeLine = activeAccessCode ? `\n🔑 Código de acceso: ${activeAccessCode}` : '';
+                  const mediaEmoji = item.type === 'video' ? '🎥' : '📸';
                   const claimMsg = encodeURIComponent(
                     lang === 'es'
-                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n🎥 "${item.title}"${contactLine}`
-                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n🎥 "${item.title}"${contactLine}`
+                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
+                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
                   );
                   // Redirección limpia y universal a Telegram (funciona al 100% en iOS Safari, Android y PC sin bloqueos)
                   const tgUrl = `https://t.me/Angieguz69?text=${claimMsg}`;
@@ -679,7 +716,11 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                         }
                       }}
                       className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                        !isUnlocked ? 'blur-[2px] scale-102 opacity-95' : 'opacity-100 blur-none'
+                        isUnlocked
+                          ? 'opacity-100 blur-none'
+                          : useStrongBlur
+                          ? 'blur-[14px] scale-110 opacity-95'
+                          : 'blur-[2px] scale-102 opacity-95'
                       }`}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
@@ -894,7 +935,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                               <>
                                 <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-200 shrink-0" />
                                 <span className="font-extrabold uppercase tracking-wide">
-                                  {lang === 'es' ? '🎁 PEDIR GRATIS ↗' : '🎁 GET FREE ↗'}
+                                  {lang === 'es' ? 'PEDIR GRATIS ↗' : 'GET FREE ↗'}
                                 </span>
                               </>
                             ) : (

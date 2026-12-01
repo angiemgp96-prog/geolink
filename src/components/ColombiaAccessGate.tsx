@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CreatorProfile } from '../types';
 import { api } from '../services/api';
+import { CountryFlag } from './CountryFlag';
 import { ShieldCheck, CheckCircle, Send, Loader2, AlertCircle, CreditCard, Smartphone, Sparkles, MessageCircle, Gift } from 'lucide-react';
 
 interface ColombiaAccessGateProps {
@@ -85,7 +86,7 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
 
     const contactText = cleanContact ? `\n\nMi contacto: ${cleanContact}` : '';
     const msg = encodeURIComponent(
-      `¡Hola Angelina! 💋 Ya realicé el pago de $35.000 COP por Nequi (@NEQUIANG05606) para mi Acceso Web. Incluye mi Video de Bienvenida y mi opción de elegir 1 video de $35.000 COP del catálogo.${contactText}\n\nAquí te adjunto mi comprobante de pago 📎`
+      `¡Hola Angelina! 💋 Ya realicé el pago de $35.000 COP por Nequi (@NEQUIANG05606) para mi Acceso Web. Incluye mi Video de Bienvenida y contenido explícito gratis de $35.000 COP a mi elección.${contactText}\n\nAquí te adjunto mi comprobante de pago 📎`
     );
 
     window.open(`https://t.me/${TELEGRAM_USER}?text=${msg}`, '_blank');
@@ -119,10 +120,11 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
 
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider">
-              <span>🇨🇴</span> Acceso Exclusivo Colombia
+              <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
+              <span>Acceso Exclusivo Colombia</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 mt-2 flex items-center justify-center gap-2">
-              <span>🇨🇴</span>
+              <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="md" />
               <span>$35.000 COP</span>
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">@{creator.handle}</p>

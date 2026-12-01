@@ -1335,7 +1335,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
               </div>
             </div>
             
-            {/* CONTROL DE COBRO DE ENTRADA INTERNACIONAL ($5 USD FUERA DE COLOMBIA) */}
+            {/* CONTROL DE COBRO DE ENTRADA INTERNACIONAL ($10 USD NORMAL / $5 USD CON PROMO FUERA DE COLOMBIA) */}
             <div className={`rounded-3xl p-5 sm:p-6 border-2 transition-all shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
               internationalGateEnabled
                 ? 'bg-gradient-to-r from-indigo-950/80 via-slate-900 to-purple-950/80 border-indigo-500/60'
@@ -1344,7 +1344,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-extrabold text-base text-white flex items-center gap-2">
-                    <span>🌍 Cobro de Entrada Internacional ($5.00 USD)</span>
+                    <span>🌍 Cobro de Entrada Internacional ({promoInternationalActive ? '$5.00 USD Promo' : '$10.00 USD'})</span>
                   </h4>
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                     internationalGateEnabled
@@ -1356,8 +1356,8 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                 </div>
                 <p className="text-xs text-slate-300 leading-snug max-w-2xl">
                   {internationalGateEnabled
-                    ? 'Activo: A los visitantes fuera de Colombia se les pide pagar $5.00 USD (link Stripe $5) para ingresar y al volver van directo a tu Telegram. (Colombia sigue intacto en $35.000 COP).'
-                    : 'Desactivado: Los visitantes fuera de Colombia entran directo al perfil sin pagar entrada de $5 USD. (Colombia sigue pidiendo $35.000 COP normalmente).'}
+                    ? `Activo: A los visitantes fuera de Colombia se les pide pagar ${promoInternationalActive ? '$5.00 USD (Promo activa · link Stripe $5)' : '$10.00 USD (link Stripe $10)'} para ingresar, al volver van a tu Telegram y las imágenes se ven al 10% de blur. (Colombia sigue intacto en $35.000 COP).`
+                    : 'Desactivado: Los visitantes fuera de Colombia entran directo sin pagar entrada, las imágenes se muestran al 50% de blur y sin botón de regalo gratis. (Colombia sigue pidiendo $35.000 COP normalmente).'}
                 </p>
               </div>
 
@@ -1371,7 +1371,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                       : 'bg-slate-950 text-slate-400 border border-slate-700 hover:text-white'
                   }`}
                 >
-                  🟢 ACTIVAR $5 USD
+                  {promoInternationalActive ? '🟢 ACTIVAR $5 USD' : '🟢 ACTIVAR $10 USD'}
                 </button>
                 <button
                   type="button"
@@ -2271,17 +2271,17 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
               </div>
             </div>
 
-            {/* Interruptor rápido Cobro Entrada Internacional $5 USD */}
+            {/* Interruptor rápido Cobro Entrada Internacional ($10 USD / $5 USD Promo) */}
             <div className="p-3.5 bg-indigo-950/50 border border-indigo-500/40 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-extrabold text-white flex items-center gap-2">
-                  <span>🌍 Entrada Fuera de Colombia ($5.00 USD · Stripe ➔ Telegram)</span>
+                  <span>🌍 Entrada Fuera de Colombia ({promoInternationalActive ? '$5.00 USD Promo' : '$10.00 USD'} · Stripe ➔ Telegram)</span>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-black ${internationalGateEnabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}`}>
                     {internationalGateEnabled ? '🟢 ACTIVO' : '🔴 APAGADO'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 mt-0.5">
-                  Activa o desactiva el cobro de $5 USD para entrar a la web fuera de Colombia (las solicitudes también aparecen aquí abajo para aprobar en 1 clic).
+                  Activa o desactiva el cobro de {promoInternationalActive ? '$5 USD (Promo)' : '$10 USD'} para entrar fuera de Colombia (OFF = 50% blur, ON = 10% blur).
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
