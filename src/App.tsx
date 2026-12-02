@@ -245,13 +245,12 @@ export default function App() {
           if (Array.isArray(parsed)) usedCodes = parsed;
         } catch {}
 
-        // Solo si es un código NUEVO nunca usado antes en este navegador, habilitar el regalo de primer ingreso
+        // Solo si es un código NUEVO nunca usado antes en este navegador, habilitar el regalo de 1 contenido gratis
         if (!usedCodes.includes(codeKey)) {
           usedCodes.push(codeKey);
           localStorage.setItem('geolink_used_access_codes', JSON.stringify(usedCodes.slice(-30)));
           localStorage.removeItem('geolink_claimed_free_entry_item');
-          localStorage.removeItem('geolink_store_initial_entry_done');
-          sessionStorage.setItem('geolink_first_entry_session_active', 'true');
+          localStorage.setItem('geolink_manual_invite_gift_ready', 'true');
         }
       }
       return hasLink;
@@ -817,6 +816,7 @@ export default function App() {
                   unlockedMediaIds={unlockedMediaIds}
                   unlockedTokensMap={unlockedTokensMap}
                   internationalGateEnabled={internationalGateEnabled}
+                  visitorCountryCode={simulatedCountry || visitorLocation.countryCode}
                   onOpenPurchaseModal={(item) => setSelectedMediaForPurchase(item)}
                 />
               )
@@ -844,6 +844,7 @@ export default function App() {
         <PurchaseModal
           item={selectedMediaForPurchase}
           internationalGateEnabled={internationalGateEnabled}
+          visitorCountryCode={simulatedCountry || visitorLocation.countryCode}
           onClose={() => {
             setSelectedMediaForPurchase(null);
             try {

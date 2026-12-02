@@ -61,9 +61,10 @@ interface PurchaseModalProps {
   onClose: () => void;
   onPurchaseSuccess?: (record: PurchaseRecord) => void;
   internationalGateEnabled?: boolean;
+  visitorCountryCode?: string;
 }
 
-export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onPurchaseSuccess, internationalGateEnabled }) => {
+export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onPurchaseSuccess, internationalGateEnabled, visitorCountryCode }) => {
   const [screen, setScreen]             = useState<Screen>('select');
   const [isLoading, setIsLoading]       = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -103,7 +104,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
     nequi_usa: false,
   });
 
-  const [visitorCountry, setVisitorCountry] = useState<string>('');
+  const [visitorCountry, setVisitorCountry] = useState<string>(() => (visitorCountryCode || '').toUpperCase());
   const [globalDiscount, setGlobalDiscount] = useState<number>(0);
   const [colombiaMultiplier, setColombiaMultiplier] = useState<number>(7);
   const [promoInternationalActive, setPromoInternationalActive] = useState<boolean>(false);
@@ -111,15 +112,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
   const [fetchedIntlGate, setFetchedIntlGate] = useState<boolean>(true);
   const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
     try {
-      if (localStorage.getItem('geolink_claimed_free_entry_item') === 'true') {
-        return true;
-      }
-      const firstEntrySession = sessionStorage.getItem('geolink_first_entry_session_active');
-      const storeEnteredBefore = localStorage.getItem('geolink_store_initial_entry_done');
-      if (storeEnteredBefore === 'true' && !firstEntrySession) {
-        return true;
-      }
-      return false;
+      return localStorage.getItem('geolink_claimed_free_entry_item') === 'true';
     } catch {
       return false;
     }
@@ -141,13 +134,25 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
     }
   })();
 
+  const hasManualInviteGiftReady = (() => {
+    try {
+      return localStorage.getItem('geolink_manual_invite_gift_ready') === 'true';
+    } catch {
+      return false;
+    }
+  })();
+
   useEffect(() => {
     if (!item) return;
-    api.getVisitorLocation().then(loc => {
-      if (loc && loc.countryCode) {
-        setVisitorCountry(loc.countryCode.toUpperCase());
-      }
-    }).catch(() => {});
+    if (visitorCountryCode) {
+      setVisitorCountry(visitorCountryCode.toUpperCase());
+    } else {
+      api.getVisitorLocation().then(loc => {
+        if (loc && loc.countryCode) {
+          setVisitorCountry(loc.countryCode.toUpperCase());
+        }
+      }).catch(() => {});
+    }
     if (typeof internationalGateEnabled !== 'boolean') {
       api.getInternationalGateSetting().then(setFetchedIntlGate).catch(() => {});
     }
@@ -599,9 +604,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               const lang = detectLanguage(visitorCountry);
               const maxFreeUsd = promoInternationalActive ? 5.01 : 10.01;
               const isEligibleForFreeGift = Boolean(
-                hasStoreAccessUnlocked &&
                 !hasClaimedFreeItem &&
-                (isColombia || effectiveInternationalGateEnabled) &&
+                (hasManualInviteGiftReady || (hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled))) &&
                 item &&
                 item.type !== 'bundle' &&
                 item.id !== 'acceso_full_cat_actual' &&
@@ -613,7 +617,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
               if (!isEligibleForFreeGift) return null;
 
               const freeGiftBtnText = (lang === 'en')
-                ? 'GET THIS FREE ON TELEGRAM'
+                ? 'PICK THIS FREE ON TELEGRAM'
                 : (lang === 'pt')
                 ? 'PEDIR GRÁTIS NO TELEGRAM'
                 : (lang === 'fr')
@@ -622,7 +626,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                 ? 'GRATIS AUF TELEGRAM ANFORDERN'
                 : (lang === 'it')
                 ? 'RICHIEDI GRATIS SU TELEGRAM'
-                : 'PEDIR GRATIS POR TELEGRAM';
+                : 'ELEGIR 1 GRATIS EN TELEGRAM';
 
               return (
                 <button
@@ -630,18 +634,44 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ item, onClose, onP
                   onClick={() => {
                     try {
                       localStorage.setItem('geolink_claimed_free_entry_item', 'true');
+                      localStorage.removeItem('geolink_manual_invite_gift_ready');
                       setHasClaimedFreeItem(true);
                     } catch {}
                     const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
                     const activeAccessCode = (localStorage.getItem('geolink_active_access_code') || '').trim();
-                    const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
-                    const codeLine = activeAccessCode ? `\n🔑 Código de acceso: ${activeAccessCode}` : '';
                     const mediaEmoji = item.type === 'video' ? '🎥' : '📸';
-                    const claimMsg = encodeURIComponent(
-                      lang === 'es'
-                        ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
-                        : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
-                    );
+                    const mediaTypeLabelEs = item.type === 'video' ? 'Video HD' : 'Pack de Fotos / Galería';
+                    const mediaTypeLabelEn = item.type === 'video' ? 'HD Video' : 'Photo Pack / Gallery';
+                    const cleanDesc = (item.description || '').trim();
+                    const entryCapLabel = isColombia
+                      ? '$35.000 COP'
+                      : (promoInternationalActive ? '$5.00 USD (Promo)' : '$10.00 USD');
+
+                    const linesEs = [
+                      '¡Hola Angelina! 💋 Entré con mi enlace de acceso y elegí mi contenido GRATIS incluido con mi entrada:',
+                      '',
+                      `${mediaEmoji} Contenido elegido: "${item.title}"`,
+                      ...(cleanDesc ? [`📝 Descripción: ${cleanDesc}`] : []),
+                      `🏷️ Tipo: ${mediaTypeLabelEs} (Incluido gratis · hasta ${entryCapLabel})`,
+                      ...(activeAccessCode ? [`🔑 Código de acceso: ${activeAccessCode}`] : []),
+                      ...(savedContact ? [`👤 Mi contacto: ${savedContact}`] : []),
+                      '',
+                      '¡Listo! Ya elegí mi regalo, quedo atento(a) por aquí en privado para que me lo envíes 😘',
+                    ];
+
+                    const linesEn = [
+                      'Hi Angelina! 💋 I entered with my access link and picked my FREE content included with my entry pass:',
+                      '',
+                      `${mediaEmoji} Selected content: "${item.title}"`,
+                      ...(cleanDesc ? [`📝 Description: ${cleanDesc}`] : []),
+                      `🏷️ Type: ${mediaTypeLabelEn} (Included free · up to ${entryCapLabel})`,
+                      ...(activeAccessCode ? [`🔑 Access code: ${activeAccessCode}`] : []),
+                      ...(savedContact ? [`👤 My contact: ${savedContact}`] : []),
+                      '',
+                      'Done! Waiting here in private for you to send it to me 😘',
+                    ];
+
+                    const claimMsg = encodeURIComponent((lang === 'es' ? linesEs : linesEn).join('\n'));
                     window.location.href = `https://t.me/${TELEGRAM_USER}?text=${claimMsg}`;
                   }}
                   className="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-xs shadow-xl shadow-emerald-500/35 flex items-center justify-center gap-2 cursor-pointer transition-all border-2 border-emerald-300 ring-2 ring-emerald-400/30 hover:scale-[1.01] animate-pulse"

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Share2, Check, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye, Camera } from 'lucide-react';
+import { Play, Share2, Check, Lock, Unlock, CheckCircle2, Instagram, Youtube, Video, Dumbbell, MessageCircle, ExternalLink, Sparkles, Image as ImageIcon, Film, Layers, ShoppingBag, Send, Download, Globe, Flame, Link as LinkIcon, Gift, Eye, Camera, X, Copy, CheckCircle, CreditCard } from 'lucide-react';
 import { CreatorProfile, MediaItem, CustomLink } from '../types';
 import { detectLanguage, TRANSLATIONS, SupportedLanguage } from '../data/translations';
 import { api } from '../services/api';
@@ -14,6 +14,7 @@ interface PublicCreatorViewProps {
   unlockedMediaIds?: string[];
   unlockedTokensMap?: Record<string, string>;
   internationalGateEnabled?: boolean;
+  visitorCountryCode?: string;
   onOpenPurchaseModal: (item: MediaItem) => void;
 }
 
@@ -59,12 +60,23 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   unlockedMediaIds = [],
   unlockedTokensMap = {},
   internationalGateEnabled,
+  visitorCountryCode,
   onOpenPurchaseModal,
 }) => {
-  const [filterType, setFilterType] = useState<'all' | 'video' | 'photo' | 'bundle'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'free' | 'video' | 'photo' | 'bundle'>('all');
   const [downloadedMediaIds, setDownloadedMediaIds] = useState<string[]>([]);
-  const [lang, setLang] = useState<SupportedLanguage>('es');
+  const [lang, setLang] = useState<SupportedLanguage>(() => (
+    visitorCountryCode ? detectLanguage(visitorCountryCode) : 'es'
+  ));
   const [fetchedIntlGate, setFetchedIntlGate] = useState<boolean>(true);
+
+  // Estados de modales intuitivos para elegir contenido gratis o avisar si es adicional
+  const [freeConfirmItem, setFreeConfirmItem] = useState<MediaItem | null>(null);
+  const [freeClaimConfirmed, setFreeClaimConfirmed] = useState<boolean>(false);
+  const [lastClaimUrl, setLastClaimUrl] = useState<string>('');
+  const [lastClaimText, setLastClaimText] = useState<string>('');
+  const [copiedClaimMsg, setCopiedClaimMsg] = useState<boolean>(false);
+  const [additionalNoticeItem, setAdditionalNoticeItem] = useState<MediaItem | null>(null);
 
   // Animacion del Beso con efecto Zoom al entrar a la tienda (0.5s)
   const [showKiss, setShowKiss] = useState(false);
@@ -85,18 +97,23 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.es;
 
-  const [visitorCountry, setVisitorCountry] = useState<string>('');
+  const [visitorCountry, setVisitorCountry] = useState<string>(() => (visitorCountryCode || '').toUpperCase());
 
   React.useEffect(() => {
+    if (visitorCountryCode) {
+      const code = visitorCountryCode.toUpperCase();
+      setVisitorCountry(code);
+      setLang(detectLanguage(code));
+      return;
+    }
     api.getVisitorLocation().then(loc => {
       if (loc && loc.countryCode) {
-        setVisitorCountry(loc.countryCode);
-        if (loc.countryCode.toUpperCase() !== 'CO') {
-          setLang(detectLanguage(loc.countryCode));
-        }
+        const code = loc.countryCode.toUpperCase();
+        setVisitorCountry(code);
+        setLang(detectLanguage(code));
       }
     }).catch(() => {});
-  }, []);
+  }, [visitorCountryCode]);
 
   const [globalDiscount, setGlobalDiscount] = useState<number>(0);
   const [colombiaMultiplier, setColombiaMultiplier] = useState<number>(7);
@@ -173,24 +190,20 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
   };
   const [hasClaimedFreeItem, setHasClaimedFreeItem] = useState<boolean>(() => {
     try {
-      // 1. Si ya reclamó su contenido gratis, bloquear para siempre
-      if (localStorage.getItem('geolink_claimed_free_entry_item') === 'true') {
-        return true;
-      }
-      // 2. Solo disponible en el primer ingreso: si ya ingresó en una sesión anterior, cambiar a normal
-      const firstEntrySession = sessionStorage.getItem('geolink_first_entry_session_active');
-      const storeEnteredBefore = localStorage.getItem('geolink_store_initial_entry_done');
-      if (storeEnteredBefore === 'true' && !firstEntrySession) {
-        return true;
-      }
-      // Marcar primera sesión activa
-      sessionStorage.setItem('geolink_first_entry_session_active', 'true');
-      localStorage.setItem('geolink_store_initial_entry_done', 'true');
-      return false;
+      // Solo se marca como reclamado cuando el usuario confirma su elección y va a Telegram
+      return localStorage.getItem('geolink_claimed_free_entry_item') === 'true';
     } catch {
       return false;
     }
   });
+
+  const hasManualInviteGiftReady = (() => {
+    try {
+      return localStorage.getItem('geolink_manual_invite_gift_ready') === 'true';
+    } catch {
+      return false;
+    }
+  })();
   const visibleCardsRef = React.useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
@@ -343,11 +356,113 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
     .slice(0, 2)
     .map((v) => v.id);
 
+  const maxFreeUsd = promoInternationalActive ? 5 : 10;
+  const canShowFreeGift = !hasClaimedFreeItem && (
+    hasManualInviteGiftReady ||
+    (hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled))
+  );
+
+  const isItemEligibleForFree = (item: MediaItem): boolean => {
+    if (!canShowFreeGift) return false;
+    if (item.type === 'bundle' || item.id === 'acceso_full_cat_actual') return false;
+    const itemPrices = getCalculatedPrices(item.price, item.id);
+    if (isColombia) {
+      return itemPrices.finalNumericPrice <= 35000;
+    }
+    return itemPrices.finalNumericPrice <= maxFreeUsd + 0.01;
+  };
+
+  const freeEligibleItems = sortedAllItems.filter(isItemEligibleForFree);
+
   const filteredItems = sortedAllItems.filter((item) => {
+    if (filterType === 'free') return isItemEligibleForFree(item);
     if (filterType === 'photo') return item.type === 'photo';
     if (filterType === 'video') return item.type === 'video';
     return true;
   });
+
+  const proceedToNormalPurchase = (item: MediaItem) => {
+    if (isColombia) {
+      onOpenPurchaseModal(item);
+    } else if (paymentVisibility?.direct_telegram_mode) {
+      const finalPrice = promoInternationalActive
+        ? getShiftedPromoPrice(item.price)
+        : (globalDiscount > 0 ? (item.price * (1 - globalDiscount / 100)) : item.price);
+      const stripeUrl = getStripePaymentUrl(Number(finalPrice));
+      try {
+        localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
+          mediaId: item.id,
+          mediaTitle: item.title,
+          amount: Number(finalPrice),
+          currency: item.currency || 'USD',
+          stripeUrl,
+          timestamp: Date.now(),
+        }));
+      } catch {}
+      window.open(stripeUrl, '_blank');
+    } else {
+      onOpenPurchaseModal(item);
+    }
+  };
+
+  const buildFreeClaimDetails = (item: MediaItem) => {
+    const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
+    const activeAccessCode = (localStorage.getItem('geolink_active_access_code') || '').trim();
+    const mediaEmoji = item.type === 'video' ? '🎥' : '📸';
+    const mediaTypeLabelEs = item.type === 'video' ? 'Video HD' : 'Pack de Fotos / Galería';
+    const mediaTypeLabelEn = item.type === 'video' ? 'HD Video' : 'Photo Pack / Gallery';
+    const cleanDesc = (item.description || '').trim();
+    const entryCapLabel = isColombia
+      ? '$35.000 COP'
+      : (promoInternationalActive ? '$5.00 USD (Promo)' : '$10.00 USD');
+
+    const linesEs = [
+      '¡Hola Angelina! 💋 Entré con mi enlace de acceso y elegí mi contenido GRATIS incluido con mi entrada:',
+      '',
+      `${mediaEmoji} Contenido elegido: "${item.title}"`,
+      ...(cleanDesc ? [`📝 Descripción: ${cleanDesc}`] : []),
+      `🏷️ Tipo: ${mediaTypeLabelEs} (Incluido gratis · hasta ${entryCapLabel})`,
+      ...(activeAccessCode ? [`🔑 Código de acceso: ${activeAccessCode}`] : []),
+      ...(savedContact ? [`👤 Mi contacto: ${savedContact}`] : []),
+      '',
+      '¡Listo! Ya elegí mi regalo, quedo atento(a) por aquí en privado para que me lo envíes 😘',
+    ];
+
+    const linesEn = [
+      'Hi Angelina! 💋 I entered with my access link and picked my FREE content included with my entry pass:',
+      '',
+      `${mediaEmoji} Selected content: "${item.title}"`,
+      ...(cleanDesc ? [`📝 Description: ${cleanDesc}`] : []),
+      `🏷️ Type: ${mediaTypeLabelEn} (Included free · up to ${entryCapLabel})`,
+      ...(activeAccessCode ? [`🔑 Access code: ${activeAccessCode}`] : []),
+      ...(savedContact ? [`👤 My contact: ${savedContact}`] : []),
+      '',
+      'Done! Waiting here in private for you to send it to me 😘',
+    ];
+
+    const rawText = (lang === 'es' ? linesEs : linesEn).join('\n');
+    const tgUrl = `https://t.me/Angieguz69?text=${encodeURIComponent(rawText)}`;
+    return { rawText, tgUrl };
+  };
+
+  const handleConfirmFreeClaim = (item: MediaItem) => {
+    const { rawText, tgUrl } = buildFreeClaimDetails(item);
+    try {
+      localStorage.setItem('geolink_claimed_free_entry_item', 'true');
+      localStorage.removeItem('geolink_manual_invite_gift_ready');
+    } catch {}
+    setHasClaimedFreeItem(true);
+    setLastClaimText(rawText);
+    setLastClaimUrl(tgUrl);
+    setFreeClaimConfirmed(true);
+    if (filterType === 'free') {
+      setFilterType('all');
+    }
+    // Dar un instante para pintar la pantalla de confirmación y redirigir a Telegram
+    setTimeout(() => {
+      window.location.href = tgUrl;
+    }, 180);
+  };
 
   const fullAccessItem: MediaItem = {
     id: 'acceso_full_cat_actual',
@@ -514,8 +629,8 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
         </div>
 
         {/* 4. TIENDA EXCLUSIVA (PRODUCTOS VISIBLES EN PRIMERA PANTALLA) */}
-        <div className="space-y-4 pt-6">
-          <div className="flex items-center justify-between">
+        <div id="store-catalog-section" className="space-y-4 pt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div>
               <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-indigo-400" />
@@ -525,100 +640,141 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
             </div>
 
             {/* Filtros */}
-            <div className="flex items-center gap-1.5 bg-zinc-100 border border-zinc-200/80 p-1 rounded-2xl">
+            <div className="flex items-center gap-1.5 bg-zinc-100 border border-zinc-200/80 p-1 rounded-2xl flex-wrap">
               <button
                 onClick={() => setFilterType('all')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${filterType === 'all' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-400 hover:text-white'}`}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${filterType === 'all' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-500 hover:text-zinc-900'}`}
               >
                 {t.filterAll} ({sortedAllItems.length})
               </button>
+              {canShowFreeGift && freeEligibleItems.length > 0 && (
+                <button
+                  onClick={() => setFilterType('free')}
+                  className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1 ${filterType === 'free' ? 'bg-emerald-600 text-white shadow-md' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}
+                >
+                  <Gift className="w-3 h-3 shrink-0" />
+                  <span>{lang === 'es' ? `Gratis (${freeEligibleItems.length})` : `Free (${freeEligibleItems.length})`}</span>
+                </button>
+              )}
               <button
                 onClick={() => setFilterType('video')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${filterType === 'video' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-400 hover:text-white'}`}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${filterType === 'video' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-500 hover:text-zinc-900'}`}
               >
                 {t.filterVideos}
               </button>
               <button
                 onClick={() => setFilterType('photo')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${filterType === 'photo' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-400 hover:text-white'}`}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${filterType === 'photo' ? 'bg-indigo-600 text-white shadow-md' : 'text-zinc-500 hover:text-zinc-900'}`}
               >
                 {t.filterPhotos}
               </button>
             </div>
           </div>
 
-          {/* Notificación limpia de contenido explícito gratis incluido (SOLO si tiene acceso desbloqueado y aplica entrada) */}
-          {(!hasClaimedFreeItem && hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled)) && (
-            <div className="px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-green-50 to-amber-50 border border-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-zinc-900 shadow-sm animate-fadeIn">
-              <div className="flex items-center gap-2.5 text-center sm:text-left">
-                <div className="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
-                  <Gift className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div>
-                  <div className="font-extrabold text-zinc-900 text-xs sm:text-sm">
-                    {lang === 'es'
-                      ? '🎁 Elige tu contenido explícito gratis incluido con tu entrada'
-                      : '🎁 Pick your free explicit content included with your pass'}
+          {/* Guía intuitiva de 2 pasos para reclamar el contenido GRATIS incluido con la entrada */}
+          {canShowFreeGift && (
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-green-50 border-2 border-emerald-300/90 shadow-md shadow-emerald-500/10 space-y-3 text-left animate-fadeIn">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <Gift className="w-5 h-5" />
                   </div>
-                  <div className="text-[11px] text-zinc-600">
-                    {isColombia ? (
-                      <span className="inline-flex items-center gap-1 flex-wrap">
-                        <span>Toca el botón verde en tu favorito</span>
-                        <span className="inline-flex items-center gap-1 font-bold">
-                          (<CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
-                          <span>$35.000 COP</span>)
+                  <div>
+                    <div className="font-black text-zinc-900 text-sm sm:text-base leading-tight">
+                      {lang === 'es'
+                        ? 'Tu entrada incluye 1 contenido GRATIS a elección'
+                        : 'Your entry pass includes 1 FREE content of your choice'}
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-zinc-600 mt-0.5">
+                      {isColombia ? (
+                        <span className="inline-flex items-center gap-1 flex-wrap">
+                          <span>Puedes elegir gratis cualquier video o pack de fotos de</span>
+                          <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700">
+                            <CountryFlag countryCode="CO" fallbackEmoji="🇨🇴" size="xs" />
+                            <span>$35.000 COP o menos</span>
+                          </span>
                         </span>
-                        <span>para recibirlo en privado.</span>
-                      </span>
-                    ) : (
-                      (() => {
-                        const maxFreeUsd = promoInternationalActive ? 5 : 10;
-                        const dualCap = formatDualPrice(maxFreeUsd, visitorCountry);
-                        return lang === 'es' ? (
-                          <span className="inline-flex items-center gap-1 flex-wrap">
-                            <span>Toca el botón verde en tu favorito</span>
-                            <span className="inline-flex items-center gap-1 font-bold">
-                              <span>(</span>
-                              {!dualCap.isUsdNative ? (
-                                <>
-                                  <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
-                                  <span>{dualCap.localFormatted}</span>
-                                  <span>·</span>
-                                </>
-                              ) : null}
-                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                              <span>${maxFreeUsd} USD</span>
-                              <span>)</span>
+                      ) : (
+                        (() => {
+                          const dualCap = formatDualPrice(maxFreeUsd, visitorCountry);
+                          return lang === 'es' ? (
+                            <span className="inline-flex items-center gap-1 flex-wrap">
+                              <span>Puedes elegir gratis cualquier video o pack de fotos de</span>
+                              <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700">
+                                {!dualCap.isUsdNative ? (
+                                  <>
+                                    <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
+                                    <span>{dualCap.localFormatted}</span>
+                                    <span>(</span>
+                                  </>
+                                ) : null}
+                                <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                                <span>${maxFreeUsd} USD o menos</span>
+                                {!dualCap.isUsdNative ? <span>)</span> : null}
+                              </span>
                             </span>
-                            <span>para recibirlo en privado.</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 flex-wrap">
-                            <span>Tap the green button on your favorite</span>
-                            <span className="inline-flex items-center gap-1 font-bold">
-                              <span>(</span>
-                              {!dualCap.isUsdNative ? (
-                                <>
-                                  <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
-                                  <span>{dualCap.localFormatted}</span>
-                                  <span>·</span>
-                                </>
-                              ) : null}
-                              <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
-                              <span>${maxFreeUsd} USD</span>
-                              <span>)</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 flex-wrap">
+                              <span>Pick any video or photo pack up to</span>
+                              <span className="inline-flex items-center gap-1 font-extrabold text-emerald-700">
+                                {!dualCap.isUsdNative ? (
+                                  <>
+                                    <CountryFlag countryCode={dualCap.countryCode} fallbackEmoji={dualCap.flag} size="xs" />
+                                    <span>{dualCap.localFormatted}</span>
+                                    <span>(</span>
+                                  </>
+                                ) : null}
+                                <CountryFlag countryCode="US" fallbackEmoji="🇺🇸" size="xs" />
+                                <span>${maxFreeUsd} USD</span>
+                                {!dualCap.isUsdNative ? <span>)</span> : null}
+                              </span>
                             </span>
-                            <span>to receive it in private.</span>
-                          </span>
-                        );
-                      })()
-                    )}
+                          );
+                        })()
+                      )}
+                    </p>
                   </div>
+                </div>
+
+                {freeEligibleItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterType(filterType === 'free' ? 'all' : 'free')}
+                    className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wide shrink-0 cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1.5 ${
+                      filterType === 'free'
+                        ? 'bg-zinc-900 text-white hover:bg-zinc-800'
+                        : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                    }`}
+                  >
+                    <Gift className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {filterType === 'free'
+                        ? (lang === 'es' ? `Ver todo el catálogo (${sortedAllItems.length})` : `Show full catalog (${sortedAllItems.length})`)
+                        : (lang === 'es' ? `Ver solo los GRATIS (${freeEligibleItems.length})` : `Show FREE only (${freeEligibleItems.length})`)}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* 2 pasos súper simples para que nadie se enrede */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-emerald-200/70 text-[11px] sm:text-xs">
+                <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-emerald-100">
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                  <span className="text-zinc-700 leading-snug">
+                    {lang === 'es'
+                      ? <>Toca el botón verde <strong className="text-emerald-700">ELEGIR 1 GRATIS</strong> en tu favorito (los demás son adicionales de pago).</>
+                      : <>Tap the green <strong className="text-emerald-700">PICK 1 FREE</strong> button on your favorite (higher priced ones are paid extras).</>}
+                  </span>
+                </div>
+                <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-emerald-100">
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                  <span className="text-zinc-700 leading-snug">
+                    {lang === 'es'
+                      ? <>Se abrirá mi <strong className="text-zinc-900">Telegram privado</strong> con tu elección lista: <strong className="text-emerald-700">solo dale Enviar</strong> y te lo paso por ahí 💋.</>
+                      : <>My <strong className="text-zinc-900">private Telegram</strong> will open with your pick pre-filled: <strong className="text-emerald-700">just hit Send</strong> and I&apos;ll send it right over 💋.</>}
+                  </span>
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0 shadow-xs">
-                {lang === 'es' ? 'Toca botón verde' : 'Tap green button'}
-              </span>
             </div>
           )}
 
@@ -629,15 +785,9 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
               const isUnlocked = isColombia && unlockedMediaIds.includes(item.id);
               const prices = getCalculatedPrices(item.price, item.id);
               const isLatest = latest2VideoIds.includes(item.id);
-              const maxFreeUsd = promoInternationalActive ? 5 : 10;
-              const canShowFreeGift = !hasClaimedFreeItem && hasStoreAccessUnlocked && (isColombia || effectiveInternationalGateEnabled);
 
               // Entrada incluye bienvenida + 1 contenido a elección (<= $35.000 COP en Colombia, o <= $10 USD normal / <= $5 USD en promo fuera de Colombia)
-              const isEligibleIncluded = canShowFreeGift && item.type !== 'bundle' && item.id !== 'acceso_full_cat_actual' && (
-                isColombia
-                  ? prices.finalNumericPrice <= 35000
-                  : prices.finalNumericPrice <= maxFreeUsd + 0.01
-              );
+              const isEligibleIncluded = isItemEligibleForFree(item);
 
               // Blur 50% si el cobro de entrada fuera de Colombia está desactivado, 10% en caso contrario
               const useStrongBlur = !isUnlocked && isOutsideColombia && !effectiveInternationalGateEnabled;
@@ -648,44 +798,15 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   const targetUrl = 'https://t.me/Angieguz69';
                   window.open(targetUrl, '_blank');
                 } else if (isEligibleIncluded) {
-                  // Reclamar 1 solo contenido gratis incluido con el acceso (sin comprobante)
-                  try {
-                    localStorage.setItem('geolink_claimed_free_entry_item', 'true');
-                    setHasClaimedFreeItem(true);
-                  } catch {}
-                  const savedContact = (localStorage.getItem('geolink_visitor_contact') || '').trim();
-                  const activeAccessCode = (localStorage.getItem('geolink_active_access_code') || '').trim();
-                  const contactLine = savedContact ? `\n👤 Mi contacto: ${savedContact}` : '';
-                  const codeLine = activeAccessCode ? `\n🔑 Código de acceso: ${activeAccessCode}` : '';
-                  const mediaEmoji = item.type === 'video' ? '🎥' : '📸';
-                  const claimMsg = encodeURIComponent(
-                    lang === 'es'
-                      ? `¡Hola Angelina! 💋 Ya tengo mi acceso y elegí este contenido explícito gratis incluido con mi entrada:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
-                      : `Hi Angelina! 💋 I have my store access and picked this free explicit content included with my pass:\n\n${mediaEmoji} "${item.title}"${contactLine}${codeLine}`
-                  );
-                  // Redirección limpia y universal a Telegram (funciona al 100% en iOS Safari, Android y PC sin bloqueos)
-                  const tgUrl = `https://t.me/Angieguz69?text=${claimMsg}`;
-                  window.location.href = tgUrl;
-                } else if (isColombia) {
-                  // Para visitantes en Colombia: modal exclusivo con Mercado Pago y Nequi Llave Bre-B
-                  onOpenPurchaseModal(item);
-                } else if (paymentVisibility?.direct_telegram_mode) {
-                  const finalPrice = promoInternationalActive ? getShiftedPromoPrice(item.price) : (globalDiscount > 0 ? (item.price * (1 - globalDiscount / 100)) : item.price);
-                  const stripeUrl = getStripePaymentUrl(Number(finalPrice));
-                  try {
-                    localStorage.setItem('geolink_pending_telegram_payment', JSON.stringify({
-                      mediaId: item.id,
-                      mediaTitle: item.title,
-                      amount: Number(finalPrice),
-                      currency: item.currency || 'USD',
-                      stripeUrl,
-                      timestamp: Date.now(),
-                    }));
-                  } catch {}
-                  window.open(stripeUrl, '_blank');
+                  // NUNCA envía a pagar: abre modal de confirmación claro que explica que irá a Telegram
+                  setFreeClaimConfirmed(false);
+                  setCopiedClaimMsg(false);
+                  setFreeConfirmItem(item);
+                } else if (canShowFreeGift && freeEligibleItems.length > 0) {
+                  // Tiene regalo pendiente pero tocó un contenido adicional más caro: explicarle antes de cobrar
+                  setAdditionalNoticeItem(item);
                 } else {
-                  // Fuera de Colombia: abrir modal para Stripe, PayPal o Transferencias
-                  onOpenPurchaseModal(item);
+                  proceedToNormalPurchase(item);
                 }
               };
 
@@ -699,6 +820,8 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                   className={`rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 flex flex-col group shadow-xl hover:-translate-y-1 cursor-pointer ${
                     isUnlocked
                       ? 'bg-gradient-to-b from-sky-950/60 to-slate-950 border-2 border-sky-500/60 hover:border-sky-400 shadow-sky-500/25'
+                      : isEligibleIncluded
+                      ? 'bg-white border-2 border-emerald-400/90 hover:border-emerald-500 shadow-md shadow-emerald-500/15'
                       : 'bg-white border border-zinc-200/80 hover:border-rose-400 shadow-sm hover:shadow-md'
                   }`}
                 >
@@ -736,6 +859,13 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                         <span className="bg-slate-950/90 border border-pink-400 text-white text-[9px] sm:text-[11px] font-black uppercase px-2 sm:px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 shadow-md shadow-pink-950/60 ring-1 ring-pink-400/40">
                           <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-pink-400 shrink-0" />
                           <span>{lang === 'es' ? 'FOTOS / PACK' : 'PHOTOS / PACK'}</span>
+                        </span>
+                      )}
+
+                      {isEligibleIncluded && !isUnlocked && (
+                        <span className="bg-emerald-500 text-white text-[8px] sm:text-[10px] font-black uppercase px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-lg border border-emerald-200 flex items-center gap-1">
+                          <Gift className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                          <span>{lang === 'es' ? 'INCLUIDO GRATIS' : 'INCLUDED FREE'}</span>
                         </span>
                       )}
 
@@ -935,7 +1065,7 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
                               <>
                                 <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-200 shrink-0" />
                                 <span className="font-extrabold uppercase tracking-wide">
-                                  {lang === 'es' ? 'PEDIR GRATIS ↗' : 'GET FREE ↗'}
+                                  {lang === 'es' ? 'ELEGIR 1 GRATIS' : 'PICK 1 FREE'}
                                 </span>
                               </>
                             ) : (
@@ -981,6 +1111,260 @@ export const PublicCreatorView: React.FC<PublicCreatorViewProps> = ({
         </div>
 
       </div>
+
+      {/* MODAL 1: CONFIRMACIÓN CLARA DE CONTENIDO GRATIS INCLUIDO (NUNCA ENVÍA A PAGAR) */}
+      {freeConfirmItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto"
+          onClick={() => setFreeConfirmItem(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl shadow-2xl overflow-hidden my-auto text-zinc-900 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setFreeConfirmItem(null)}
+              className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center cursor-pointer border border-zinc-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {!freeClaimConfirmed ? (
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+                  <Gift className="w-3.5 h-3.5" />
+                  <span>{lang === 'es' ? 'Contenido GRATIS incluido con tu entrada' : 'FREE content included with your pass'}</span>
+                </div>
+
+                {/* Preview y detalle de lo que eligió */}
+                <div className="flex items-start gap-3 p-3 rounded-2xl bg-zinc-50 border border-zinc-200">
+                  <img
+                    src={LOCAL_PREVIEW_MAP[freeConfirmItem.id] || freeConfirmItem.previewUrl || FALLBACK_POSTIMG_MAP[freeConfirmItem.id]}
+                    alt={freeConfirmItem.title}
+                    className="w-16 h-20 rounded-xl object-cover shrink-0 border border-zinc-300 blur-[1px]"
+                  />
+                  <div className="text-left min-w-0 flex-1 space-y-1">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                      freeConfirmItem.type === 'video' ? 'bg-indigo-100 text-indigo-700' : 'bg-pink-100 text-pink-700'
+                    }`}>
+                      {freeConfirmItem.type === 'video' ? <Play className="w-2.5 h-2.5 fill-indigo-700" /> : <Camera className="w-2.5 h-2.5" />}
+                      <span>{freeConfirmItem.type === 'video' ? 'VIDEO HD' : (lang === 'es' ? 'FOTOS / PACK' : 'PHOTOS / PACK')}</span>
+                    </span>
+                    <h3 className="font-black text-sm sm:text-base text-zinc-900 leading-tight">{freeConfirmItem.title}</h3>
+                    {freeConfirmItem.description && (
+                      <p className="text-[11px] text-zinc-600 line-clamp-2 leading-snug">{freeConfirmItem.description}</p>
+                    )}
+                    <div className="text-xs font-black text-emerald-600">
+                      {lang === 'es' ? 'Valor: $0 (Incluido con tu acceso)' : 'Price: $0 (Included with your pass)'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Explicación paso a paso de lo que va a pasar */}
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 space-y-1.5 text-left text-xs">
+                  <div className="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                    <Send className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{lang === 'es' ? '¿Qué pasará al confirmar?' : 'What happens next?'}</span>
+                  </div>
+                  <p className="text-zinc-700 leading-relaxed">
+                    {lang === 'es'
+                      ? <>Se abrirá mi <strong>Telegram privado (@Angieguz69)</strong> con el nombre y descripción de este contenido ya escritos. <strong>Solo presiona ENVIAR</strong> y te lo paso ahí mismo en privado 💋.</>
+                      : <>My <strong>private Telegram (@Angieguz69)</strong> will open with this item&apos;s title and description pre-filled. <strong>Just press SEND</strong> and I&apos;ll send it to you right away in private 💋.</>}
+                  </p>
+                  <p className="text-[11px] text-emerald-800 font-semibold">
+                    {lang === 'es'
+                      ? 'Nota: No tienes que pagar nada más. Puedes elegir 1 contenido gratis con este enlace de acceso.'
+                      : 'Note: No extra payment needed. You can pick 1 free item with this access link.'}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmFreeClaim(freeConfirmItem)}
+                    className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-xs sm:text-sm shadow-xl shadow-emerald-500/30 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                  >
+                    <Send className="w-4 h-4 shrink-0" />
+                    <span>{lang === 'es' ? 'CONFIRMAR Y PEDIRLO EN TELEGRAM' : 'CONFIRM & REQUEST ON TELEGRAM'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFreeConfirmItem(null)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs cursor-pointer transition-all"
+                  >
+                    {lang === 'es' ? '← Cambiar y elegir otro contenido' : '← Back & pick a different item'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Pantalla post-confirmación para que NUNCA queden sin saber qué pasó */
+              <div className="p-5 sm:p-6 space-y-4 text-center">
+                <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center">
+                  <CheckCircle className="w-7 h-7 text-emerald-600" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-black text-lg text-zinc-900">
+                    {lang === 'es' ? '¡Elección confirmada! 💋' : 'Selection confirmed! 💋'}
+                  </h3>
+                  <p className="text-xs text-zinc-600 leading-relaxed">
+                    {lang === 'es'
+                      ? <>Si Telegram no se abrió automáticamente, toca el botón verde de abajo y presiona <strong>ENVIAR</strong> en mi chat (@Angieguz69) para entregarte tu contenido en privado.</>
+                      : <>If Telegram didn&apos;t open automatically, tap the green button below and hit <strong>SEND</strong> in my chat (@Angieguz69) so I can send your content privately.</>}
+                  </p>
+                </div>
+
+                {/* Mensaje preparado visible + botón copiar por si el navegador bloquea t.me */}
+                <div className="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 text-left space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-zinc-500">
+                      {lang === 'es' ? 'Tu mensaje listo para Telegram:' : 'Your message ready for Telegram:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          navigator.clipboard.writeText(lastClaimText);
+                          setCopiedClaimMsg(true);
+                          setTimeout(() => setCopiedClaimMsg(false), 2000);
+                        } catch {}
+                      }}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100 flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedClaimMsg ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedClaimMsg ? (lang === 'es' ? 'Copiado' : 'Copied') : (lang === 'es' ? 'Copiar' : 'Copy')}</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-zinc-700 whitespace-pre-line leading-snug max-h-32 overflow-y-auto">
+                    {lastClaimText}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <a
+                    href={lastClaimUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
+                  >
+                    <Send className="w-4 h-4 shrink-0" />
+                    <span>{lang === 'es' ? 'ABRIR TELEGRAM AHORA (@Angieguz69)' : 'OPEN TELEGRAM NOW (@Angieguz69)'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setFreeConfirmItem(null)}
+                    className="w-full py-2 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold text-xs cursor-pointer"
+                  >
+                    {lang === 'es' ? 'Seguir viendo la tienda' : 'Continue browsing store'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: AVISO CLARO SI TOCA UN CONTENIDO ADICIONAL MIENTRAS TIENE SU REGALO GRATIS PENDIENTE */}
+      {additionalNoticeItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md overflow-y-auto"
+          onClick={() => setAdditionalNoticeItem(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-zinc-200 rounded-3xl shadow-2xl overflow-hidden my-auto text-zinc-900 relative p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setAdditionalNoticeItem(null)}
+              className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 flex items-center justify-center cursor-pointer border border-zinc-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-800 text-[10px] font-black uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{lang === 'es' ? 'Contenido adicional' : 'Paid extra content'}</span>
+            </div>
+
+            <div className="text-left space-y-1.5">
+              <h3 className="font-black text-base sm:text-lg text-zinc-900 leading-tight">
+                {lang === 'es'
+                  ? 'Este contenido es adicional a tu entrada'
+                  : 'This item is an extra outside your free pass'}
+              </h3>
+              <p className="text-xs text-zinc-600 leading-relaxed">
+                {(() => {
+                  const itemPrices = getCalculatedPrices(additionalNoticeItem.price, additionalNoticeItem.id);
+                  if (isColombia) {
+                    const priceText = itemPrices.hasDiscount ? itemPrices.discountedFormatted : itemPrices.originalFormatted;
+                    return (
+                      <>
+                        Tu entrada incluye <strong>1 contenido gratis de hasta $35.000 COP</strong>.{' '}
+                        <strong>&ldquo;{additionalNoticeItem.title}&rdquo;</strong> cuesta <strong>{priceText}</strong> y es adicional. ¿Qué prefieres hacer?
+                      </>
+                    );
+                  }
+                  const dualItem = formatDualPrice(itemPrices.finalNumericPrice, visitorCountry);
+                  const dualCap = formatDualPrice(maxFreeUsd, visitorCountry);
+                  const itemLabel = !dualItem.isUsdNative ? `${dualItem.localFormatted} ($${itemPrices.finalNumericPrice.toFixed(2)} USD)` : `$${itemPrices.finalNumericPrice.toFixed(2)} USD`;
+                  const capLabel = !dualCap.isUsdNative ? `${dualCap.localFormatted} ($${maxFreeUsd} USD)` : `$${maxFreeUsd} USD`;
+                  return lang === 'es' ? (
+                    <>
+                      Tu entrada incluye <strong>1 contenido gratis de hasta {capLabel}</strong>.{' '}
+                      <strong>&ldquo;{additionalNoticeItem.title}&rdquo;</strong> cuesta <strong>{itemLabel}</strong> y es adicional. ¿Qué prefieres hacer?
+                    </>
+                  ) : (
+                    <>
+                      Your entry pass includes <strong>1 free item up to {capLabel}</strong>.{' '}
+                      <strong>&ldquo;{additionalNoticeItem.title}&rdquo;</strong> is <strong>{itemLabel}</strong> (paid extra). What would you like to do?
+                    </>
+                  );
+                })()}
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdditionalNoticeItem(null);
+                  setFilterType('free');
+                  try {
+                    document.getElementById('store-catalog-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  } catch {}
+                }}
+                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all"
+              >
+                <Gift className="w-4 h-4 text-amber-200 shrink-0" />
+                <span>
+                  {isColombia
+                    ? 'Elegir mi contenido GRATIS (hasta $35.000 COP)'
+                    : (lang === 'es'
+                      ? `Elegir mi contenido GRATIS (hasta $${maxFreeUsd} USD)`
+                      : `Pick my FREE content (up to $${maxFreeUsd} USD)`)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = additionalNoticeItem;
+                  setAdditionalNoticeItem(null);
+                  proceedToNormalPurchase(chosen);
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+              >
+                <CreditCard className="w-4 h-4 shrink-0" />
+                <span>{lang === 'es' ? 'Quiero pagar este contenido adicional' : 'Pay for this extra item'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
