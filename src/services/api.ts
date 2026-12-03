@@ -9,6 +9,37 @@ const SUPABASE_ANON_KEY = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || 'e
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const isSupabaseConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
+// Cola serializada en frontend para evitar que dos escrituras simultáneas en creators.data se pisen entre sí
+let supabaseCreatorPatchQueue: Promise<any> = Promise.resolve();
+function patchCreatorDataInSupabaseClient(
+  handle: string,
+  patch: Record<string, any>,
+  extraColumns?: Record<string, any>
+): Promise<void> {
+  if (!isSupabaseConfigured()) return Promise.resolve();
+  const cleanHandle = (handle || 'angelina69').toLowerCase();
+  supabaseCreatorPatchQueue = supabaseCreatorPatchQueue
+    .catch(() => {})
+    .then(async () => {
+      try {
+        const { data: rows } = await supabase.from('creators').select('id, data').eq('handle', cleanHandle);
+        if (rows && rows.length > 0) {
+          for (const r of rows) {
+            const existingData = (r.data && typeof r.data === 'object') ? r.data : {};
+            const mergedData = { ...existingData, ...patch };
+            await supabase.from('creators').update({
+              ...(extraColumns || {}),
+              data: mergedData,
+            }).eq('id', r.id);
+          }
+        }
+      } catch (err) {
+        console.warn('Supabase patchCreatorDataClient warning:', err);
+      }
+    });
+  return supabaseCreatorPatchQueue;
+}
+
 export function getDeviceFingerprints(): string[] {
   try {
     if (typeof window === 'undefined') return ['dev_fallback'];
@@ -96,33 +127,19 @@ export const api = {
       if (deviceHash) params.set('dh', deviceHash);
 
       const url = `/api/creators/${encodeURIComponent(handle)}/check-access?${params.toString()}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) throw new Error('Access check error');
       const data = await res.json();
-      const cUpper = ((countryCode || data.visitorCountry) || '').toUpperCase();
-      const STRICT_BLOCKED = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
-      if (STRICT_BLOCKED.has(cUpper)) {
-        return {
-          allowed: false,
-          visitorCountry: cUpper,
-          visitorCountryName: cUpper === 'VE' ? 'Venezuela' : cUpper === 'BR' ? 'Brasil' : 'Región no disponible',
-          visitorCountryFlag: '🚫',
-          blockedCountries: Array.from(STRICT_BLOCKED),
-          blockedMessage: 'Contenido no disponible en tu región por privacidad.'
-        };
-      }
       return data;
     } catch {
       const cUpper = (countryCode || 'US').toUpperCase();
-      const BLOCKED_FALLBACK = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
-      const isBlockedCountry = BLOCKED_FALLBACK.has(cUpper);
       return {
-        allowed: !isBlockedCountry,
+        allowed: true,
         visitorCountry: cUpper,
         visitorCountryName: cUpper === 'CO' ? 'Colombia' : cUpper === 'VE' ? 'Venezuela' : cUpper === 'BR' ? 'Brasil' : 'Internacional',
         visitorCountryFlag: cUpper === 'CO' ? '🇨🇴' : '🌍',
-        blockedCountries: Array.from(BLOCKED_FALLBACK),
-        blockedMessage: isBlockedCountry ? 'Contenido no disponible en tu región por privacidad.' : 'Contenido disponible'
+        blockedCountries: [],
+        blockedMessage: 'Contenido disponible'
       };
     }
   },
@@ -197,7 +214,7 @@ export const api = {
       try {
         const { data: dbRows } = await supabase
           .from('creators')
-          .select('avatar, banner, bio, title, name, badge, data')
+          .select('avatar, banner, bio, title, name, badge, blocked_countries, blocked_message, whatsapp_number, links, data')
           .eq('handle', handle)
           .limit(1);
 
@@ -210,7 +227,7 @@ export const api = {
                 handle: 'angelina69',
                 name: 'Angelina Guzman',
                 title: 'Model & Digital Content Creator',
-                bio: 'Bienvenido a mi espacio exclusivo 💋',
+                bio: 'Bienvenido a mi espacio exclusivo ✨',
                 avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
                 banner: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
                 badge: 'VIP CREATOR',
@@ -226,19 +243,25 @@ export const api = {
 
           if (row.avatar) creatorData.creator.avatar = row.avatar;
           if (row.banner) creatorData.creator.banner = row.banner;
-          if (row.bio) creatorData.creator.bio = row.bio;
+          if (row.bio !== undefined && row.bio !== null) creatorData.creator.bio = row.bio;
           if (row.title) creatorData.creator.title = row.title;
           if (row.name) creatorData.creator.name = row.name;
           if (row.badge) creatorData.creator.badge = row.badge;
+          if (Array.isArray(row.blocked_countries)) {
+            creatorData.creator.blockedCountries = row.blocked_countries;
+          } else if (row.data && Array.isArray(row.data.blockedCountries)) {
+            creatorData.creator.blockedCountries = row.data.blockedCountries;
+          }
+          if (row.blocked_message) creatorData.creator.blockedMessage = row.blocked_message;
+          if (row.whatsapp_number !== undefined && row.whatsapp_number !== null) {
+            creatorData.creator.whatsappNumber = row.whatsapp_number;
+          }
+          if (Array.isArray(row.links) && row.links.length > 0) {
+            creatorData.creator.links = row.links;
+          }
           if (row.data && row.data.geoRedirectMode) {
             creatorData.creator.geoRedirectMode = row.data.geoRedirectMode;
           }
-          try {
-            const cachedMode = localStorage.getItem('geolink_geo_redirect_mode');
-            if (cachedMode && ['onlyfans', 'instagram', 'none'].includes(cachedMode)) {
-              creatorData.creator.geoRedirectMode = cachedMode as any;
-            }
-          } catch {}
         }
       } catch (err) {
         console.warn('Supabase getCreator override warning:', err);
@@ -253,27 +276,29 @@ export const api = {
   },
 
   async saveCreator(creator: CreatorProfile): Promise<CreatorProfile> {
+    // Usar patch serializado para NUNCA sobrescribir promoSettings, internationalGateEnabled, geoRedirectMode, etc.
     if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('creators').upsert({
-          id: creator.id,
-          handle: creator.handle,
+      await patchCreatorDataInSupabaseClient(
+        creator.handle || 'angelina69',
+        {
+          themeColor: creator.themeColor,
+          blockedCountries: Array.isArray(creator.blockedCountries) ? creator.blockedCountries : [],
+          blockedMessage: creator.blockedMessage || 'Contenido no disponible en tu región.',
+        },
+        {
           name: creator.name,
           title: creator.title,
           bio: creator.bio,
           avatar: creator.avatar,
           banner: creator.banner,
           badge: creator.badge,
-          blocked_countries: creator.blockedCountries || [],
+          blocked_countries: Array.isArray(creator.blockedCountries) ? creator.blockedCountries : [],
           blocked_message: creator.blockedMessage || 'Contenido no disponible en tu región.',
           whatsapp_number: creator.whatsappNumber || '',
           links: creator.links || [],
           payment_settings: creator.paymentSettings || {},
-          data: creator
-        });
-      } catch (err) {
-        console.warn('Supabase sync warning:', err);
-      }
+        }
+      );
     }
 
     const res = await fetch('/api/creators', {
@@ -670,8 +695,16 @@ export const api = {
   },
 
   async getLeadCaptureSetting(): Promise<boolean> {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
+        if (data && data.length > 0 && data[0].data && typeof data[0].data.requireLeadCapture === 'boolean') {
+          return data[0].data.requireLeadCapture;
+        }
+      } catch {}
+    }
     try {
-      const res = await fetch('/api/settings/lead-capture');
+      const res = await fetch('/api/settings/lead-capture', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         return typeof data.requireLeadCapture === 'boolean' ? data.requireLeadCapture : true;
@@ -682,6 +715,7 @@ export const api = {
 
   async updateLeadCaptureSetting(requireLeadCapture: boolean): Promise<boolean> {
     if (isSupabaseConfigured()) {
+      await patchCreatorDataInSupabaseClient('angelina69', { requireLeadCapture });
       try {
         await supabase.from('lead_capture_settings').upsert({
           id: 'default',
@@ -714,9 +748,9 @@ export const api = {
           .from('creators')
           .select('data')
           .eq('handle', 'angelina69')
-          .single();
-        if (data && data.data && typeof data.data.internationalGateEnabled === 'boolean') {
-          const val = data.data.internationalGateEnabled;
+          .limit(1);
+        if (data && data.length > 0 && data[0].data && typeof data[0].data.internationalGateEnabled === 'boolean') {
+          const val = data[0].data.internationalGateEnabled;
           try {
             localStorage.setItem('geolink_international_gate_enabled', String(val));
           } catch {}
@@ -726,7 +760,7 @@ export const api = {
     }
 
     try {
-      const res = await fetch('/api/settings/international-gate');
+      const res = await fetch('/api/settings/international-gate', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (typeof data.internationalGateEnabled === 'boolean') {
@@ -750,17 +784,7 @@ export const api = {
     } catch {}
 
     if (isSupabaseConfigured()) {
-      try {
-        const { data: rows } = await supabase.from('creators').select('id, data').eq('handle', 'angelina69');
-        if (rows && rows.length > 0) {
-          for (const r of rows) {
-            const updated = { ...(r.data || {}), internationalGateEnabled: enabled };
-            await supabase.from('creators').update({ data: updated }).eq('id', r.id);
-          }
-        }
-      } catch (err) {
-        console.warn('Supabase creator international gate update warning:', err);
-      }
+      await patchCreatorDataInSupabaseClient('angelina69', { internationalGateEnabled: enabled });
     }
 
     try {
@@ -790,19 +814,13 @@ export const api = {
       direct_telegram_mode: false,
     };
 
-    let localVis: Partial<PaymentMethodsVisibility> | null = null;
-    try {
-      const s = localStorage.getItem('geolink_payment_visibility');
-      if (s) localVis = JSON.parse(s);
-    } catch {}
-
     if (isSupabaseConfigured()) {
       try {
-        // 1. Try reading from creators.data JSONB field first
+        // 1. Leer primero desde creators.data en Supabase
         const { data: cData } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
         if (cData && cData.length > 0 && cData[0].data && cData[0].data.paymentMethodsVisibility) {
           const vis = cData[0].data.paymentMethodsVisibility;
-          return {
+          const resolved: PaymentMethodsVisibility = {
             stripe: typeof vis.stripe === 'boolean' ? vis.stripe : true,
             mercadopago: typeof vis.mercadopago === 'boolean' ? vis.mercadopago : false,
             paypal: typeof vis.paypal === 'boolean' ? vis.paypal : true,
@@ -810,13 +828,15 @@ export const api = {
             nequi_usa: typeof vis.nequi_usa === 'boolean' ? vis.nequi_usa : true,
             direct_telegram_mode: typeof vis.direct_telegram_mode === 'boolean' ? vis.direct_telegram_mode : false,
           };
+          try { localStorage.setItem('geolink_payment_visibility', JSON.stringify(resolved)); } catch {}
+          return resolved;
         }
 
-        // 2. Fallback to payment_methods_visibility table
+        // 2. Fallback a tabla payment_methods_visibility
         const { data, error } = await supabase.from('payment_methods_visibility').select('*').limit(1);
         if (!error && data && data.length > 0) {
           const row = data[0];
-          return {
+          const resolved: PaymentMethodsVisibility = {
             stripe: typeof row.stripe === 'boolean' ? row.stripe : true,
             mercadopago: typeof row.mercadopago === 'boolean' ? row.mercadopago : false,
             paypal: typeof row.paypal === 'boolean' ? row.paypal : true,
@@ -824,33 +844,37 @@ export const api = {
             nequi_usa: typeof row.nequi_usa === 'boolean' ? row.nequi_usa : true,
             direct_telegram_mode: typeof row.direct_telegram_mode === 'boolean' ? row.direct_telegram_mode : false,
           };
+          try { localStorage.setItem('geolink_payment_visibility', JSON.stringify(resolved)); } catch {}
+          return resolved;
         }
       } catch (err) {
         console.warn('Supabase fetch payment_methods_visibility warning:', err);
       }
     }
 
-    return localVis ? { ...defaultVis, ...localVis } : defaultVis;
+    try {
+      const res = await fetch('/api/settings/payment-methods-visibility', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.visibility) return { ...defaultVis, ...data.visibility };
+      }
+    } catch {}
+
+    try {
+      const s = localStorage.getItem('geolink_payment_visibility');
+      if (s) return { ...defaultVis, ...JSON.parse(s) };
+    } catch {}
+
+    return defaultVis;
   },
 
   async updatePaymentMethodsVisibility(visibility: PaymentMethodsVisibility): Promise<PaymentMethodsVisibility> {
-    // 1. Instant local storage persistence
     try {
       localStorage.setItem('geolink_payment_visibility', JSON.stringify(visibility));
     } catch {}
 
-    // 2. Persist in Supabase creators.data (JSONB)
     if (isSupabaseConfigured()) {
-      try {
-        const { data: creatorRows } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
-        if (creatorRows && creatorRows.length > 0) {
-          const currentData = typeof creatorRows[0].data === 'object' && creatorRows[0].data !== null ? creatorRows[0].data : {};
-          const updatedData = { ...currentData, paymentMethodsVisibility: visibility };
-          await supabase.from('creators').update({ data: updatedData }).eq('handle', 'angelina69');
-        }
-      } catch (err) {
-        console.warn('Supabase update creators.data visibility warning:', err);
-      }
+      await patchCreatorDataInSupabaseClient('angelina69', { paymentMethodsVisibility: visibility });
 
       try {
         await supabase.from('payment_methods_visibility').upsert({
@@ -865,7 +889,6 @@ export const api = {
       } catch (_err) {}
     }
 
-    // 3. Persist to backend server API
     try {
       const res = await fetch('/api/settings/payment-methods-visibility', {
         method: 'POST',
@@ -1416,30 +1439,7 @@ export const api = {
     promoInternationalActive: boolean;
     promoColombiaActive: boolean;
   }> {
-    let localSettings = {
-      discountPercentage: 0,
-      colombiaMultiplier: (() => {
-        try {
-          const cached = localStorage.getItem('geolink_colombia_multiplier');
-          if (cached && !isNaN(Number(cached)) && Number(cached) > 0) return Number(cached);
-        } catch {}
-        return 1;
-      })(),
-      promoInternationalActive: false,
-      promoColombiaActive: false,
-    };
-
-    try {
-      const raw = localStorage.getItem('geolink_promo_settings');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.promoInternationalActive === 'boolean') localSettings.promoInternationalActive = parsed.promoInternationalActive;
-        if (typeof parsed.promoColombiaActive === 'boolean') localSettings.promoColombiaActive = parsed.promoColombiaActive;
-        if (typeof parsed.colombiaMultiplier === 'number' && parsed.colombiaMultiplier > 0) localSettings.colombiaMultiplier = parsed.colombiaMultiplier;
-        localSettings.discountPercentage = localSettings.promoColombiaActive ? 20 : 0;
-      }
-    } catch {}
-
+    // 1. SIEMPRE leer primero de Supabase (fuente de verdad)
     if (isSupabaseConfigured()) {
       try {
         const { data: cData } = await supabase.from('creators').select('data').eq('handle', handle).limit(1);
@@ -1447,7 +1447,9 @@ export const api = {
           const ps = cData[0].data.promoSettings;
           const isCol = Boolean(ps.promoColombiaActive);
           const isInt = Boolean(ps.promoInternationalActive);
-          const multVal = ps.colombiaMultiplier !== undefined && ps.colombiaMultiplier !== null && Number(ps.colombiaMultiplier) > 0 ? Number(ps.colombiaMultiplier) : (localSettings.colombiaMultiplier || 1);
+          const multVal = ps.colombiaMultiplier !== undefined && ps.colombiaMultiplier !== null && Number(ps.colombiaMultiplier) > 0
+            ? Number(ps.colombiaMultiplier)
+            : 7;
           const result = {
             discountPercentage: isCol ? 20 : 0,
             colombiaMultiplier: multVal,
@@ -1460,47 +1462,81 @@ export const api = {
           } catch {}
           return result;
         }
+
+        // Fallback a tabla global_discounts si aún no existe en creators.data
+        const { data: gdRows } = await supabase.from('global_discounts').select('*').eq('creator_handle', handle).limit(1);
+        if (gdRows && gdRows.length > 0) {
+          const row = gdRows[0];
+          const multVal = row.colombia_multiplier && Number(row.colombia_multiplier) > 0 ? Number(row.colombia_multiplier) : 7;
+          const isCol = Number(row.discount_percentage || 0) > 0;
+          return {
+            discountPercentage: isCol ? 20 : 0,
+            colombiaMultiplier: multVal,
+            promoInternationalActive: false,
+            promoColombiaActive: isCol,
+          };
+        }
       } catch (err) {
         console.warn('Supabase getGlobalDiscount warning:', err);
       }
     }
 
+    // 2. Fallback a API del servidor (que ya sincronizó con Supabase)
     try {
-      const res = await fetch(`/api/creators/${encodeURIComponent(handle)}/discount`);
+      const res = await fetch(`/api/creators/${encodeURIComponent(handle)}/discount`, { cache: 'no-store' });
       if (res.ok) {
         const result = await res.json();
-        const isCol = typeof result.promoColombiaActive === 'boolean' ? result.promoColombiaActive : localSettings.promoColombiaActive;
-        const isInt = typeof result.promoInternationalActive === 'boolean' ? result.promoInternationalActive : localSettings.promoInternationalActive;
-        const multVal = result.colombiaMultiplier !== undefined && result.colombiaMultiplier !== null && Number(result.colombiaMultiplier) > 0 ? Number(result.colombiaMultiplier) : (localSettings.colombiaMultiplier || 1);
-        try {
-          localStorage.setItem('geolink_colombia_multiplier', String(multVal));
-        } catch {}
-        return {
+        const isCol = Boolean(result.promoColombiaActive);
+        const isInt = Boolean(result.promoInternationalActive);
+        const multVal = result.colombiaMultiplier !== undefined && result.colombiaMultiplier !== null && Number(result.colombiaMultiplier) > 0
+          ? Number(result.colombiaMultiplier)
+          : 7;
+        const resolved = {
           discountPercentage: isCol ? 20 : 0,
           colombiaMultiplier: multVal,
           promoInternationalActive: isInt,
           promoColombiaActive: isCol
         };
+        try {
+          localStorage.setItem('geolink_promo_settings', JSON.stringify(resolved));
+          localStorage.setItem('geolink_colombia_multiplier', String(multVal));
+        } catch {}
+        return resolved;
       }
     } catch {}
 
-    return localSettings;
+    // 3. Último recurso offline: localStorage
+    try {
+      const raw = localStorage.getItem('geolink_promo_settings');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          discountPercentage: parsed.promoColombiaActive ? 20 : 0,
+          colombiaMultiplier: parsed.colombiaMultiplier && Number(parsed.colombiaMultiplier) > 0 ? Number(parsed.colombiaMultiplier) : 7,
+          promoInternationalActive: Boolean(parsed.promoInternationalActive),
+          promoColombiaActive: Boolean(parsed.promoColombiaActive),
+        };
+      }
+    } catch {}
+
+    return {
+      discountPercentage: 0,
+      colombiaMultiplier: 7,
+      promoInternationalActive: false,
+      promoColombiaActive: false,
+    };
   },
 
   async saveGlobalDiscount(
     percentage: number | null,
-    multiplier: number | null = 1,
+    multiplier: number | null = 7,
     promoInternational?: boolean,
     promoColombia?: boolean,
     handle: string = 'angelina69'
   ): Promise<boolean> {
-    const cleanMultiplier = multiplier !== null && multiplier !== undefined && Number(multiplier) > 0 ? Number(multiplier) : 1;
+    const cleanMultiplier = multiplier !== null && multiplier !== undefined && Number(multiplier) > 0 ? Number(multiplier) : 7;
     const isPromoInt = promoInternational !== undefined ? Boolean(promoInternational) : false;
     const isPromoCol = promoColombia !== undefined ? Boolean(promoColombia) : false;
-
-    try {
-      localStorage.setItem('geolink_colombia_multiplier', String(cleanMultiplier));
-    } catch {}
 
     const payload = {
       discountPercentage: isPromoCol ? 20 : 0,
@@ -1510,21 +1546,13 @@ export const api = {
     };
 
     try {
+      localStorage.setItem('geolink_colombia_multiplier', String(cleanMultiplier));
       localStorage.setItem('geolink_promo_settings', JSON.stringify(payload));
     } catch {}
 
-
     if (isSupabaseConfigured()) {
+      await patchCreatorDataInSupabaseClient(handle, { promoSettings: payload });
       try {
-        // Save in creators.data.promoSettings JSONB
-        const { data: creatorRows } = await supabase.from('creators').select('data').eq('handle', handle).limit(1);
-        if (creatorRows && creatorRows.length > 0) {
-          const currentData = typeof creatorRows[0].data === 'object' && creatorRows[0].data !== null ? creatorRows[0].data : {};
-          const updatedData = { ...currentData, promoSettings: payload };
-          await supabase.from('creators').update({ data: updatedData }).eq('handle', handle);
-        }
-
-        // Also upsert global_discounts for legacy compatibility
         await supabase.from('global_discounts').upsert({
           creator_handle: handle,
           discount_percentage: payload.discountPercentage,
@@ -1533,7 +1561,7 @@ export const api = {
           updated_at: new Date().toISOString()
         });
       } catch (err) {
-        console.warn('Supabase saveGlobalDiscount warning:', err);
+        console.warn('Supabase global_discounts upsert warning:', err);
       }
     }
 
@@ -1548,41 +1576,43 @@ export const api = {
     return true;
   },
 
-
-
   async getGeoRedirectMode(): Promise<'onlyfans' | 'instagram' | 'none'> {
-    let mode: 'onlyfans' | 'instagram' | 'none' = 'onlyfans';
-    try {
-      const cached = localStorage.getItem('geolink_geo_redirect_mode');
-      if (cached && ['onlyfans', 'instagram', 'none'].includes(cached)) {
-        mode = cached as any;
-      }
-    } catch {}
-
+    // 1. SIEMPRE leer primero de Supabase
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase
-          .from('lead_capture_settings')
-          .select('id, require_lead_capture')
-          .eq('id', 'geo_redirect_mode')
-          .limit(1);
-        if (!error && data && data.length > 0) {
-          // Si require_lead_capture es true -> 'onlyfans', si es false -> 'none', o por custom
-          // Usaremos el id específico:
-        }
-        // Leer de creators
         const { data: cData } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
         if (cData && cData.length > 0 && cData[0].data && cData[0].data.geoRedirectMode) {
-          mode = cData[0].data.geoRedirectMode;
-          try {
-            localStorage.setItem('geolink_geo_redirect_mode', mode);
-          } catch {}
+          const mode = cData[0].data.geoRedirectMode as 'onlyfans' | 'instagram' | 'none';
+          if (['onlyfans', 'instagram', 'none'].includes(mode)) {
+            try { localStorage.setItem('geolink_geo_redirect_mode', mode); } catch {}
+            return mode;
+          }
         }
       } catch (e) {
         console.warn('Supabase getGeoRedirectMode error:', e);
       }
     }
-    return mode;
+
+    // 2. Fallback al backend
+    try {
+      const res = await fetch('/api/settings/geo-redirect', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.geoRedirectMode && ['onlyfans', 'instagram', 'none'].includes(data.geoRedirectMode)) {
+          return data.geoRedirectMode;
+        }
+      }
+    } catch {}
+
+    // 3. Fallback offline
+    try {
+      const cached = localStorage.getItem('geolink_geo_redirect_mode');
+      if (cached && ['onlyfans', 'instagram', 'none'].includes(cached)) {
+        return cached as any;
+      }
+    } catch {}
+
+    return 'none';
   },
 
   async updateGeoRedirectMode(mode: 'onlyfans' | 'instagram' | 'none'): Promise<boolean> {
@@ -1590,21 +1620,19 @@ export const api = {
       localStorage.setItem('geolink_geo_redirect_mode', mode);
     } catch {}
 
+    // Usar patch serializado (NUNCA reemplazar el JSON completo creators.data)
     if (isSupabaseConfigured()) {
-      try {
-        // Actualizar todos los rows de angelina69 en Supabase
-        const { data: rows } = await supabase.from('creators').select('id, data').eq('handle', 'angelina69');
-        if (rows && rows.length > 0) {
-          for (const r of rows) {
-            const updated = { ...(r.data || {}), geoRedirectMode: mode };
-            await supabase.from('creators').update({ data: updated }).eq('id', r.id);
-          }
-        }
-        await supabase.from('creators').update({ data: { geoRedirectMode: mode } }).eq('handle', 'angelina69');
-      } catch (e) {
-        console.warn('Supabase updateGeoRedirectMode error:', e);
-      }
+      await patchCreatorDataInSupabaseClient('angelina69', { geoRedirectMode: mode });
     }
+
+    try {
+      await fetch('/api/settings/geo-redirect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode })
+      });
+    } catch {}
+
     return true;
   },
 
@@ -1613,6 +1641,33 @@ export const api = {
       isLive: false,
       streamUrl: 'https://www.bigo.tv/es/sid/2525959848_1493541244_1775323289?c=7&p=2&t=0&b=690015288&h=angelinaguzman'
     };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: cData } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
+        if (cData && cData.length > 0 && cData[0].data && cData[0].data.bigoLiveSettings) {
+          const bs = cData[0].data.bigoLiveSettings;
+          const resolved = {
+            isLive: Boolean(bs.isLive),
+            streamUrl: bs.streamUrl || defaultSettings.streamUrl,
+          };
+          try { localStorage.setItem('geolink_bigo_live_settings', JSON.stringify(resolved)); } catch {}
+          return resolved;
+        }
+      } catch {}
+    }
+
+    try {
+      const res = await fetch('/api/settings/bigo-live', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          isLive: Boolean(data.isLive),
+          streamUrl: data.streamUrl || defaultSettings.streamUrl,
+        };
+      }
+    } catch {}
+
     try {
       const raw = localStorage.getItem('geolink_bigo_live_settings');
       if (raw) {
@@ -1630,13 +1685,14 @@ export const api = {
     const current = await this.getBigoLiveSettings();
     const updated = {
       isLive: settings.isLive !== undefined ? settings.isLive : current.isLive,
-      streamUrl: settings.streamUrl || current.streamUrl
+      streamUrl: settings.streamUrl !== undefined ? settings.streamUrl : current.streamUrl
     };
     try {
       localStorage.setItem('geolink_bigo_live_settings', JSON.stringify(updated));
     } catch {}
 
     if (isSupabaseConfigured()) {
+      await patchCreatorDataInSupabaseClient('angelina69', { bigoLiveSettings: updated });
       try {
         await supabase.from('lead_capture_settings').upsert({
           id: 'bigo_live',
@@ -1646,6 +1702,14 @@ export const api = {
         }, { onConflict: 'id' });
       } catch {}
     }
+
+    try {
+      await fetch('/api/settings/bigo-live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      });
+    } catch {}
 
     return updated;
   }

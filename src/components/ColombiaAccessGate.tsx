@@ -86,7 +86,7 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
 
     const contactText = cleanContact ? `\n\nMi contacto: ${cleanContact}` : '';
     const msg = encodeURIComponent(
-      `¡Hola Angelina! 💋 Ya realicé el pago de $35.000 COP por Nequi (@NEQUIANG05606) para mi Acceso Web. Incluye mi Video de Bienvenida y contenido explícito gratis de $35.000 COP a mi elección.${contactText}\n\nAquí te adjunto mi comprobante de pago 📎`
+      `¡Hola Angelina! ✨ Ya realicé el pago de $35.000 COP por Nequi (@NEQUIANG05606) para mi Acceso Web. Incluye mi Video de Bienvenida y 1 contenido exclusivo gratis de $35.000 COP a mi elección.${contactText}\n\nAquí te adjunto mi comprobante de pago 📎`
     );
 
     window.open(`https://t.me/${TELEGRAM_USER}?text=${msg}`, '_blank');
@@ -134,11 +134,11 @@ export const ColombiaAccessGate: React.FC<ColombiaAccessGateProps> = ({ creator,
           <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-left space-y-2 text-xs">
             <div className="flex items-center gap-2 text-zinc-800 font-semibold">
               <Sparkles className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>Video explícito de bienvenida 💋</span>
+              <span>Video exclusivo de bienvenida ✨</span>
             </div>
             <div className="flex items-center gap-2 text-rose-600 font-bold">
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
-              <span>Contenido explícito gratis a tu elección ($35.000 COP) 🎁</span>
+              <span>1 contenido exclusivo gratis a tu elección ($35.000 COP) 🎁</span>
             </div>
             <div className="flex items-center gap-2 text-indigo-600 font-semibold">
               <MessageCircle className="w-4 h-4 text-indigo-500 shrink-0" />

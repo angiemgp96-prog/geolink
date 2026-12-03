@@ -35,14 +35,53 @@ let globalDiscountPercentage = 0;
 let colombiaMultiplier = 7;
 let promoInternationalActive = false;
 let promoColombiaActive = false;
+let internationalGateEnabled = true;
+let requireLeadCapture = true;
+let geoRedirectMode: 'onlyfans' | 'instagram' | 'none' = 'none';
+let bigoLiveSettings = {
+  isLive: false,
+  streamUrl: 'https://www.bigo.tv/es/sid/2525959848_1493541244_1775323289?c=7&p=2&t=0&b=690015288&h=angelinaguzman'
+};
 let stripePayments: any[] = [];
 
-let paymentMethodsVisibility = {
-  mercadopago: true,
+let paymentMethodsVisibility: any = {
+  stripe: true,
+  mercadopago: false,
   paypal: true,
   paypal_telegram: true,
   nequi_usa: true,
+  direct_telegram_mode: false,
 };
+
+// Cola serializada para escrituras en creators.data (evita condiciones de carrera y borrado accidental de configuraciones)
+let creatorDataWriteQueue: Promise<any> = Promise.resolve();
+function patchCreatorDataInSupabase(handle: string, patch: Record<string, any>, extraColumns?: Record<string, any>): Promise<void> {
+  const cleanHandle = (handle || 'angelina69').toLowerCase();
+  creatorDataWriteQueue = creatorDataWriteQueue
+    .catch(() => {})
+    .then(async () => {
+      try {
+        const { data: rows } = await supabase.from("creators").select("id, data").eq("handle", cleanHandle);
+        if (rows && rows.length > 0) {
+          for (const r of rows) {
+            const existingData = (r.data && typeof r.data === "object") ? r.data : {};
+            const mergedData = { ...existingData, ...patch };
+            const updatePayload: Record<string, any> = {
+              ...(extraColumns || {}),
+              data: mergedData,
+            };
+            const { error } = await supabase.from("creators").update(updatePayload).eq("id", r.id);
+            if (error) {
+              console.warn("[Supabase patchCreatorData update error]", error);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[Supabase patchCreatorData exception]", err);
+      }
+    });
+  return creatorDataWriteQueue;
+}
 
 // Data Mappers: Supabase <-> TypeScript
 function fromSupabaseCreator(row: any): CreatorProfile {
@@ -57,12 +96,15 @@ function fromSupabaseCreator(row: any): CreatorProfile {
     bio: row.bio || initial?.bio || '',
     avatar: row.avatar || initial?.avatar || '',
     banner: row.banner || initial?.banner || '',
-    themeColor: row.theme_color || initial?.themeColor || 'from-purple-600 via-pink-600 to-amber-500',
+    themeColor: row.theme_color || row.data?.themeColor || initial?.themeColor || 'from-purple-600 via-pink-600 to-amber-500',
     badge: row.badge || initial?.badge || 'CREADOR OFICIAL',
-    blockedCountries: row.blocked_countries || initial?.blockedCountries || ['CO'],
+    blockedCountries: Array.isArray(row.blocked_countries) ? row.blocked_countries : (Array.isArray(row.data?.blockedCountries) ? row.data.blockedCountries : (initial?.blockedCountries || ['CO'])),
     blockedMessage: row.blocked_message || initial?.blockedMessage || 'Este perfil no est� disponible en tu regi�n.',
     whatsappNumber: row.whatsapp_number || initial?.whatsappNumber || '',
     storeMode: row.store_mode || row.data?.storeMode || initial?.storeMode || 'subscription',
+    geoRedirectMode: row.data?.geoRedirectMode || 'none',
+    internationalGateEnabled: typeof row.data?.internationalGateEnabled === 'boolean' ? row.data.internationalGateEnabled : undefined,
+    paymentMethodsVisibility: row.data?.paymentMethodsVisibility || undefined,
     links: row.links ? (typeof row.links === 'string' ? JSON.parse(row.links) : row.links) : (initial?.links || []),
     paymentSettings: {
       mercadoPagoAccessToken: row.mercadopago_access_token || initialSettings.mercadoPagoAccessToken || '',
@@ -76,7 +118,7 @@ function fromSupabaseCreator(row: any): CreatorProfile {
   };
 }
 
-function toSupabaseCreator(creator: CreatorProfile): any {
+function toSupabaseCreator(creator: CreatorProfile, existingData: Record<string, any> = {}): any {
   return {
     id: creator.id,
     handle: creator.handle,
@@ -92,9 +134,12 @@ function toSupabaseCreator(creator: CreatorProfile): any {
     links: creator.links || [],
     payment_settings: creator.paymentSettings || {},
     data: {
+      ...existingData,
       themeColor: creator.themeColor,
-      blockedCountries: creator.blockedCountries,
-      blockedMessage: creator.blockedMessage
+      blockedCountries: Array.isArray(creator.blockedCountries) ? creator.blockedCountries : [],
+      blockedMessage: creator.blockedMessage || 'Contenido no disponible en tu región.',
+      ...(creator.geoRedirectMode ? { geoRedirectMode: creator.geoRedirectMode } : {}),
+      ...(typeof (creator as any).internationalGateEnabled === 'boolean' ? { internationalGateEnabled: (creator as any).internationalGateEnabled } : {}),
     }
   };
 }
@@ -297,12 +342,62 @@ async function syncFromSupabase() {
 
     try {
       const { data: cRows } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
-      if (cRows && cRows.length > 0 && cRows[0].data?.promoSettings) {
-        const ps = cRows[0].data.promoSettings;
-        promoInternationalActive = Boolean(ps.promoInternationalActive);
-        promoColombiaActive = Boolean(ps.promoColombiaActive);
-        if (ps.colombiaMultiplier) colombiaMultiplier = Number(ps.colombiaMultiplier);
-        console.log('[Supabase DB] Loaded promoSettings:', { promoInternationalActive, promoColombiaActive, colombiaMultiplier });
+      if (cRows && cRows.length > 0 && cRows[0].data && typeof cRows[0].data === 'object') {
+        const d = cRows[0].data;
+        if (d.promoSettings) {
+          const ps = d.promoSettings;
+          promoInternationalActive = Boolean(ps.promoInternationalActive);
+          promoColombiaActive = Boolean(ps.promoColombiaActive);
+          if (ps.colombiaMultiplier && Number(ps.colombiaMultiplier) > 0) {
+            colombiaMultiplier = Number(ps.colombiaMultiplier);
+          }
+          if (typeof ps.discountPercentage === 'number') {
+            globalDiscountPercentage = ps.discountPercentage;
+          }
+        }
+        if (typeof d.internationalGateEnabled === 'boolean') {
+          internationalGateEnabled = d.internationalGateEnabled;
+        }
+        if (typeof d.requireLeadCapture === 'boolean') {
+          requireLeadCapture = d.requireLeadCapture;
+        }
+        if (d.geoRedirectMode && ['onlyfans', 'instagram', 'none'].includes(d.geoRedirectMode)) {
+          geoRedirectMode = d.geoRedirectMode;
+        }
+        if (d.paymentMethodsVisibility && typeof d.paymentMethodsVisibility === 'object') {
+          const vis = d.paymentMethodsVisibility;
+          paymentMethodsVisibility = {
+            stripe: typeof vis.stripe === 'boolean' ? vis.stripe : true,
+            mercadopago: typeof vis.mercadopago === 'boolean' ? vis.mercadopago : false,
+            paypal: typeof vis.paypal === 'boolean' ? vis.paypal : true,
+            paypal_telegram: typeof vis.paypal_telegram === 'boolean' ? vis.paypal_telegram : true,
+            nequi_usa: typeof vis.nequi_usa === 'boolean' ? vis.nequi_usa : true,
+            direct_telegram_mode: typeof vis.direct_telegram_mode === 'boolean' ? vis.direct_telegram_mode : false,
+          };
+        }
+        if (d.bigoLiveSettings && typeof d.bigoLiveSettings === 'object') {
+          bigoLiveSettings = {
+            isLive: Boolean(d.bigoLiveSettings.isLive),
+            streamUrl: d.bigoLiveSettings.streamUrl || bigoLiveSettings.streamUrl,
+          };
+        }
+        console.log('[Supabase DB] Loaded full persisted settings:', {
+          internationalGateEnabled,
+          promoInternationalActive,
+          promoColombiaActive,
+          colombiaMultiplier,
+          geoRedirectMode,
+          requireLeadCapture,
+          paymentMethodsVisibility,
+        });
+      }
+    } catch (_err) {}
+
+    // Fallback a tabla global_discounts si creators.data.promoSettings aún no existía
+    try {
+      const { data: gdRows } = await supabase.from('global_discounts').select('*').eq('creator_handle', 'angelina69').limit(1);
+      if (gdRows && gdRows.length > 0 && gdRows[0].colombia_multiplier && Number(gdRows[0].colombia_multiplier) > 0 && colombiaMultiplier === 7) {
+        colombiaMultiplier = Number(gdRows[0].colombia_multiplier);
       }
     } catch (_err) {}
 
@@ -487,8 +582,7 @@ app.get("/api/creators/:handle/check-access", async (req, res) => {
     clientIp.startsWith("138.84.") ||
     (creator.blockedIps || []).includes(clientIp);
 
-  const STRICT_BLOCKED_ALWAYS = new Set(['ES', 'VE', 'BR', 'MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB']);
-  const isBlocked = isDeviceBlocked || isIpExplicitlyBlocked || STRICT_BLOCKED_ALWAYS.has(countryCode.toUpperCase()) || (creator.blockedCountries || []).some(
+  const isBlocked = isDeviceBlocked || isIpExplicitlyBlocked || (creator.blockedCountries || []).some(
     (code) => code.toUpperCase() === countryCode.toUpperCase()
   );
 
@@ -564,7 +658,9 @@ app.get("/api/creators", async (req, res) => {
 });
 
 // Get creator profile by handle with active media items
-app.get("/api/creators/:handle/discount", (req, res) => {
+app.get("/api/creators/:handle/discount", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
   res.json({
     discountPercentage: promoColombiaActive ? 20 : globalDiscountPercentage,
     colombiaMultiplier,
@@ -574,37 +670,34 @@ app.get("/api/creators/:handle/discount", (req, res) => {
 });
 
 app.post("/api/creators/:handle/discount", async (req, res) => {
+  await initialSyncPromise;
   const { discountPercentage, colombiaMultiplier: reqMult, promoInternationalActive: reqInt, promoColombiaActive: reqCol } = req.body;
   if (reqInt !== undefined) promoInternationalActive = Boolean(reqInt);
   if (reqCol !== undefined) promoColombiaActive = Boolean(reqCol);
 
   const percentage = Number(discountPercentage) || 0;
   globalDiscountPercentage = percentage > 0 ? percentage : (promoColombiaActive ? 20 : 0);
-  colombiaMultiplier = reqMult !== null && reqMult !== undefined && Number(reqMult) > 0 ? Number(reqMult) : 7;
+  if (reqMult !== null && reqMult !== undefined && Number(reqMult) > 0) {
+    colombiaMultiplier = Number(reqMult);
+  }
 
   try {
     await supabase.from("global_discounts").upsert({
       creator_handle: "angelina69",
       discount_percentage: globalDiscountPercentage,
-      colombia_multiplier: reqMult !== null && reqMult !== undefined && Number(reqMult) > 0 ? Number(reqMult) : null,
+      colombia_multiplier: colombiaMultiplier,
       is_active: globalDiscountPercentage > 0 || promoInternationalActive || promoColombiaActive,
       updated_at: new Date().toISOString()
     });
 
-    const { data: creatorRows } = await supabase.from('creators').select('data').eq('handle', 'angelina69').limit(1);
-    if (creatorRows && creatorRows.length > 0) {
-      const currentData = typeof creatorRows[0].data === 'object' && creatorRows[0].data !== null ? creatorRows[0].data : {};
-      const updatedData = {
-        ...currentData,
-        promoSettings: {
-          promoInternationalActive,
-          promoColombiaActive,
-          discountPercentage: globalDiscountPercentage,
-          colombiaMultiplier
-        }
-      };
-      await supabase.from('creators').update({ data: updatedData }).eq('handle', 'angelina69');
-    }
+    await patchCreatorDataInSupabase("angelina69", {
+      promoSettings: {
+        promoInternationalActive,
+        promoColombiaActive,
+        discountPercentage: globalDiscountPercentage,
+        colombiaMultiplier
+      }
+    });
   } catch (err) {
     console.warn("[Supabase discount save warning]", err);
   }
@@ -661,9 +754,15 @@ app.post("/api/creators", async (req, res) => {
     creators.push(profileData);
   }
 
-  // Sync to Supabase
+  // Sync to Supabase (preservando siempre todas las configuraciones previas en creators.data)
   try {
-    const supabasePayload = toSupabaseCreator(profileData);
+    const { data: existingRows } = await supabase.from("creators").select("id, data").eq("handle", profileData.handle);
+    const existingData = (existingRows && existingRows.length > 0 && existingRows[0].data && typeof existingRows[0].data === "object")
+      ? existingRows[0].data
+      : {};
+    const supabasePayload = toSupabaseCreator(profileData, existingData);
+    await supabase.from("creators").upsert(supabasePayload);
+
     // Sync links to dedicated creator_links table in Supabase
     if (Array.isArray(profileData.links) && profileData.links.length > 0) {
       try {
@@ -1967,47 +2066,78 @@ app.get("/api/bigo-stream-proxy", async (req, res) => {
   }
 });
 
-let internationalGateEnabled = true;
-// Leer el estado guardado de forma permanente en la tabla creators de Supabase
-supabase.from("creators").select("data").eq("handle", "angelina69").single()
-  .then(({ data }) => {
-    if (data && data.data && typeof data.data.internationalGateEnabled === "boolean") {
-      internationalGateEnabled = data.data.internationalGateEnabled;
-    }
-  }).catch(() => {});
-
-app.get("/api/settings/international-gate", (req, res) => {
+app.get("/api/settings/international-gate", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
   res.json({ internationalGateEnabled });
 });
 
 app.post("/api/settings/international-gate", async (req, res) => {
+  await initialSyncPromise;
   try {
     const { internationalGateEnabled: enabled } = req.body;
     internationalGateEnabled = Boolean(enabled);
-    try {
-      const { data: rows } = await supabase.from("creators").select("id, data").eq("handle", "angelina69");
-      if (rows && rows.length > 0) {
-        for (const r of rows) {
-          const updated = { ...(r.data || {}), internationalGateEnabled: internationalGateEnabled };
-          await supabase.from("creators").update({ data: updated }).eq("id", r.id);
-        }
-      }
-    } catch {}
+    await patchCreatorDataInSupabase("angelina69", { internationalGateEnabled });
     res.json({ success: true, internationalGateEnabled });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.get("/api/settings/lead-capture", (req, res) => {
+app.get("/api/settings/geo-redirect", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ geoRedirectMode });
+});
+
+app.post("/api/settings/geo-redirect", async (req, res) => {
+  await initialSyncPromise;
+  try {
+    const { mode } = req.body;
+    if (mode && ['onlyfans', 'instagram', 'none'].includes(mode)) {
+      geoRedirectMode = mode;
+      await patchCreatorDataInSupabase("angelina69", { geoRedirectMode });
+    }
+    res.json({ success: true, geoRedirectMode });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/settings/bigo-live", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
+  res.json(bigoLiveSettings);
+});
+
+app.post("/api/settings/bigo-live", async (req, res) => {
+  await initialSyncPromise;
+  try {
+    const { isLive, streamUrl } = req.body || {};
+    bigoLiveSettings = {
+      isLive: isLive !== undefined ? Boolean(isLive) : bigoLiveSettings.isLive,
+      streamUrl: typeof streamUrl === 'string' && streamUrl.trim() ? streamUrl.trim() : bigoLiveSettings.streamUrl,
+    };
+    await patchCreatorDataInSupabase("angelina69", { bigoLiveSettings });
+    res.json({ success: true, ...bigoLiveSettings });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/settings/lead-capture", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
   res.json({ requireLeadCapture });
 });
 
 app.post("/api/settings/lead-capture", async (req, res) => {
+  await initialSyncPromise;
   try {
     const { requireLeadCapture: enabled } = req.body;
     requireLeadCapture = Boolean(enabled);
 
+    await patchCreatorDataInSupabase("angelina69", { requireLeadCapture });
     try {
       const { error: sErr } = await supabase.from("lead_capture_settings").upsert({
         id: "default",
@@ -2028,21 +2158,27 @@ app.post("/api/settings/lead-capture", async (req, res) => {
 // ----------------------------------------------------
 // PAYMENT METHODS VISIBILITY SETTINGS
 // ----------------------------------------------------
-app.get("/api/settings/payment-methods-visibility", (req, res) => {
+app.get("/api/settings/payment-methods-visibility", async (req, res) => {
+  await initialSyncPromise;
+  res.setHeader("Cache-Control", "no-store");
   res.json({ visibility: paymentMethodsVisibility });
 });
 
 app.post("/api/settings/payment-methods-visibility", async (req, res) => {
+  await initialSyncPromise;
   try {
     const { visibility } = req.body;
     if (visibility && typeof visibility === "object") {
       paymentMethodsVisibility = {
+        stripe: typeof visibility.stripe === 'boolean' ? visibility.stripe : true,
         mercadopago: Boolean(visibility.mercadopago),
         paypal: Boolean(visibility.paypal),
         paypal_telegram: Boolean(visibility.paypal_telegram),
         nequi_usa: Boolean(visibility.nequi_usa),
+        direct_telegram_mode: Boolean(visibility.direct_telegram_mode),
       };
 
+      await patchCreatorDataInSupabase("angelina69", { paymentMethodsVisibility });
       try {
         const { error: vErr } = await supabase.from("payment_methods_visibility").upsert({
           id: "default",
@@ -2050,6 +2186,7 @@ app.post("/api/settings/payment-methods-visibility", async (req, res) => {
           paypal: paymentMethodsVisibility.paypal,
           paypal_telegram: paymentMethodsVisibility.paypal_telegram,
           nequi_usa: paymentMethodsVisibility.nequi_usa,
+          direct_telegram_mode: paymentMethodsVisibility.direct_telegram_mode,
           updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
         if (vErr) console.warn("[Supabase payment_methods_visibility Upsert Error]", vErr);

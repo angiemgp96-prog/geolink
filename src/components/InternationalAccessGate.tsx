@@ -31,81 +31,81 @@ const GATE_TEXTS: Record<SupportedLanguage, {
   footerChat: string;
 }> = {
   es: {
-    badge: 'Acceso a la Tienda Web',
-    subtitle: 'Entrada para explorar el perfil exclusivo y catálogo de',
-    benefit1: 'Video explícito de bienvenida 💋',
-    benefit2: 'Contenido explícito gratis a tu elección 🎁',
+    badge: 'Acceso a la Galería Web',
+    subtitle: 'Entrada para explorar el perfil VIP y galería digital de',
+    benefit1: 'Video exclusivo de bienvenida ✨',
+    benefit2: '1 contenido exclusivo gratis a tu elección 🎁',
     benefit3: 'Mi contacto de chat privado 💬',
     contactPlaceholder: 'Tu WhatsApp o @Telegram (opcional)',
     payBtn: 'Pagar para Ingresar',
-    instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tu contenido',
+    instantNote: '🔒 Pago seguro con Stripe · Al volver se abrirá Telegram para entregarte tu acceso',
     sendReceiptBtn: 'Ya pagué — Enviar Comprobante a Telegram',
-    sentNotice: 'Redirigiendo a Telegram al volver del pago para entregarte tu contenido.',
+    sentNotice: 'Redirigiendo a Telegram al volver del pago para entregarte tu acceso.',
     footerChat: 'Soporte directo en Telegram',
   },
   en: {
-    badge: 'Website Store Entry Pass',
-    subtitle: 'Entry pass to explore the exclusive profile & store of',
-    benefit1: 'Exclusive explicit welcome video 💋',
-    benefit2: 'Free explicit content of your choice 🎁',
+    badge: 'Website VIP Entry Pass',
+    subtitle: 'Entry pass to explore the exclusive profile & digital gallery of',
+    benefit1: 'Exclusive welcome video ✨',
+    benefit2: '1 free exclusive content of your choice 🎁',
     benefit3: 'My private chat contact 💬',
     contactPlaceholder: 'Your WhatsApp or @Telegram (optional)',
     payBtn: 'Pay to Enter',
-    instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your content',
+    instantNote: '🔒 Secure payment via Stripe · Returning here redirects you to Telegram for your access',
     sendReceiptBtn: 'I already paid — Send Receipt on Telegram',
-    sentNotice: 'Return here after paying to open Telegram and receive your content.',
+    sentNotice: 'Return here after paying to open Telegram and receive your access.',
     footerChat: 'Direct support on Telegram',
   },
   pt: {
-    badge: 'Acesso à Loja do Site',
-    subtitle: 'Entrada para explorar o perfil exclusivo e catálogo de',
-    benefit1: 'Vídeo explícito de boas-vindas 💋',
-    benefit2: 'Conteúdo explícito grátis à sua escolha 🎁',
+    badge: 'Acesso à Galeria VIP',
+    subtitle: 'Entrada para explorar o perfil exclusivo e galeria digital de',
+    benefit1: 'Vídeo exclusivo de boas-vindas ✨',
+    benefit2: '1 conteúdo exclusivo grátis à sua escolha 🎁',
     benefit3: 'Meu contato de chat privado 💬',
     contactPlaceholder: 'Seu WhatsApp ou @Telegram (opcional)',
     payBtn: 'Pagar para Entrar',
-    instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seu conteúdo',
+    instantNote: '🔒 Pagamento seguro via Stripe · Ao voltar você será levado ao Telegram para receber seu acesso',
     sendReceiptBtn: 'Já paguei — Enviar Comprobante no Telegram',
-    sentNotice: 'Ao concluir o pagamento e voltar, você receberá seu conteúdo no Telegram.',
+    sentNotice: 'Ao concluir o pagamento e voltar, você receberá seu acesso no Telegram.',
     footerChat: 'Suporte direto no Telegram',
   },
   fr: {
-    badge: 'Accès à la Boutique du Site',
-    subtitle: 'Accès pour explorer le profil exclusif et la boutique de',
-    benefit1: 'Vidéo explicite de bienvenue 💋',
-    benefit2: 'Contenu explicite gratuit de votre choix 🎁',
+    badge: 'Accès à la Galerie VIP',
+    subtitle: 'Accès pour explorer le profil exclusif et la galerie digitale de',
+    benefit1: 'Vidéo exclusive de bienvenue ✨',
+    benefit2: '1 contenu exclusif gratuit de votre choix 🎁',
     benefit3: 'Mon contact de chat privé 💬',
     contactPlaceholder: 'Votre WhatsApp ou @Telegram (optionnel)',
     payBtn: 'Payer pour Entrer',
-    instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir votre contenu',
+    instantNote: '🔒 Paiement sécurisé Stripe · Au retour, redirection vers Telegram pour recevoir votre accès',
     sendReceiptBtn: "J'ai payé — Envoyer le reçu sur Telegram",
-    sentNotice: 'Revenez ici après le paiement pour recevoir votre contenu sur Telegram.',
+    sentNotice: 'Revenez ici après le paiement pour recevoir votre accès sur Telegram.',
     footerChat: 'Support direct sur Telegram',
   },
   de: {
-    badge: 'Zugang zum Webseiten-Shop',
-    subtitle: 'Zugangspass zum exklusiven Profil und Shop von',
-    benefit1: 'Explizites Willkommensvideo 💋',
-    benefit2: 'Gratis expliziter Inhalt deiner Wahl 🎁',
+    badge: 'Zugang zur VIP-Galerie',
+    subtitle: 'Zugangspass zum exklusiven Profil und zur digitalen Galerie von',
+    benefit1: 'Exklusives Willkommensvideo ✨',
+    benefit2: '1 kostenloser exklusiver Inhalt deiner Wahl 🎁',
     benefit3: 'Mein privater Chat-Kontakt 💬',
     contactPlaceholder: 'Dein WhatsApp oder @Telegram (optional)',
     payBtn: 'Zahlen & Eintreten',
-    instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deinen Inhalt',
+    instantNote: '🔒 Sichere Zahlung über Stripe · Nach Rückkehr Weiterleitung zu Telegram für deinen Zugang',
     sendReceiptBtn: 'Bereits bezahlt — Beleg auf Telegram senden',
-    sentNotice: 'Kehre nach der Zahlung hierher zurück, um deinen Inhalt auf Telegram zu erhalten.',
+    sentNotice: 'Kehre nach der Zahlung hierher zurück, um deinen Zugang auf Telegram zu erhalten.',
     footerChat: 'Direkter Support auf Telegram',
   },
   it: {
-    badge: 'Accesso al Negozio del Sito',
-    subtitle: 'Ingresso per esplorare il profilo esclusivo e il catalogo di',
-    benefit1: 'Video esplicito di benvenuto 💋',
-    benefit2: 'Contenuto esplicito gratis a tua scelta 🎁',
+    badge: 'Accesso alla Galleria VIP',
+    subtitle: 'Ingresso per esplorare il profilo esclusivo e la galleria digitale di',
+    benefit1: 'Video esclusivo di benvenuto ✨',
+    benefit2: '1 contenuto esclusivo gratis a tua scelta 🎁',
     benefit3: 'Il mio contatto di chat privata 💬',
     contactPlaceholder: 'Il tuo WhatsApp o @Telegram (opzionale)',
     payBtn: 'Paga per Entrare',
-    instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per il tuo contenuto',
+    instantNote: '🔒 Pagamento sicuro con Stripe · Al ritorno verrai reindirizzato su Telegram per il tuo accesso',
     sendReceiptBtn: 'Ho già pagato — Invia ricevuta su Telegram',
-    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo contenuto su Telegram.',
+    sentNotice: 'Torna qui dopo il pagamento per ricevere il tuo accesso su Telegram.',
     footerChat: 'Supporto diretto su Telegram',
   },
 };
@@ -212,7 +212,7 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
       localStorage.removeItem('geolink_pending_telegram_payment');
     } catch {}
     const msg = encodeURIComponent(
-      `¡Hola Angelina! 💋 Acabo de realizar el pago de ${amountLabel} por Stripe para ingresar a tu Tienda Web.${contactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
+      `¡Hola Angelina! ✨ Acabo de realizar el pago de ${amountLabel} por Stripe para ingresar a tu Galería Web.${contactLine}\n\nAquí te adjunto mi comprobante para que por favor me des el link de acceso 📎`
     );
     window.location.href = `https://t.me/${TELEGRAM_USER}?text=${msg}`;
   };
@@ -307,12 +307,12 @@ export const InternationalAccessGate: React.FC<InternationalAccessGateProps> = (
               <Gift className="w-4 h-4 text-rose-500 shrink-0" />
               <span className="flex items-center gap-1 flex-wrap">
                 <span>
-                  {lang === 'en' ? 'Free explicit content of your choice' :
-                   lang === 'pt' ? 'Conteúdo explícito grátis à sua escolha' :
-                   lang === 'fr' ? 'Contenu explicite gratuit de votre choix' :
-                   lang === 'de' ? 'Gratis expliziter Inhalt deiner Wahl' :
-                   lang === 'it' ? 'Contenuto esplicito gratis a tua scelta' :
-                   'Contenido explícito gratis a tu elección'}
+                  {lang === 'en' ? '1 free exclusive content of your choice' :
+                   lang === 'pt' ? '1 conteúdo exclusivo grátis à sua escolha' :
+                   lang === 'fr' ? '1 contenu exclusif gratuit de votre choix' :
+                   lang === 'de' ? '1 kostenloser exklusiver Inhalt deiner Wahl' :
+                   lang === 'it' ? '1 contenuto esclusivo gratis a tua scelta' :
+                   '1 contenido exclusivo gratis a tu elección'}
                 </span>
                 {!dual.isUsdNative ? (
                   <span className="inline-flex items-center gap-1 font-bold">

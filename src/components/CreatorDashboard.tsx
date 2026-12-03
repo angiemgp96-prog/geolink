@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShieldAlert, ShieldCheck, CreditCard, ShoppingBag, Link as LinkIcon, MessageSquare, MessageCircle, History, Plus, Trash2, Edit, Save, CheckCircle, AlertCircle, RefreshCw, Send, DollarSign, Globe, Lock, UserCheck, Sparkles, Eye } from 'lucide-react';
 import { CreatorProfile, MediaItem, PurchaseRecord, CustomLink, VisitorLead, PaymentMethodsVisibility } from '../types';
 import { COUNTRIES_LIST } from '../data/countries';
@@ -25,6 +25,29 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   const [profile, setProfile] = useState<CreatorProfile>({ ...creator });
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingSettingsFromDb, setIsLoadingSettingsFromDb] = useState(true);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const lastSavedProfileJsonRef = useRef<string>('');
+  const multiplierSaveTimerRef = useRef<any>(null);
+  const profileSaveTimerRef = useRef<any>(null);
+  const bigoUrlSaveTimerRef = useRef<any>(null);
+
+  const runAutoSave = async (task: () => Promise<any>) => {
+    setAutoSaveStatus('saving');
+    setIsSaving(true);
+    try {
+      await task();
+      setAutoSaveStatus('saved');
+      setSaveSuccess(true);
+      setTimeout(() => {
+        setSaveSuccess(false);
+      }, 2500);
+    } catch (e) {
+      console.error('Auto-save error:', e);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleFileUpload = async (file: File, callback: (url: string) => void) => {
     try {
@@ -87,73 +110,36 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   const [testPhone, setTestPhone] = useState('');
   const [waTestResponse, setWaTestResponse] = useState<string | null>(null);
   const [requireLeadCapture, setRequireLeadCapture] = useState<boolean>(true);
-  const [internationalGateEnabled, setInternationalGateEnabled] = useState<boolean>(() => {
-    try {
-      const cached = localStorage.getItem('geolink_international_gate_enabled');
-      if (cached === 'false') return false;
-      if (cached === 'true') return true;
-    } catch {}
-    return false;
-  });
-  const [geoRedirectMode, setGeoRedirectMode] = useState<'onlyfans' | 'instagram' | 'none'>(() => {
-    try {
-      const cached = localStorage.getItem('geolink_geo_redirect_mode');
-      if (cached && ['onlyfans', 'instagram', 'none'].includes(cached)) return cached as any;
-    } catch {}
-    return (creator.geoRedirectMode as any) || 'onlyfans';
-  });
-
-  useEffect(() => {
-    api.getGeoRedirectMode().then(mode => {
-      if (mode) setGeoRedirectMode(mode);
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    api.getInternationalGateSetting().then(setInternationalGateEnabled).catch(() => {});
-  }, []);
+  const [internationalGateEnabled, setInternationalGateEnabled] = useState<boolean>(true);
+  const [geoRedirectMode, setGeoRedirectMode] = useState<'onlyfans' | 'instagram' | 'none'>('none');
 
   const handleToggleInternationalGate = async (enabled: boolean) => {
     setInternationalGateEnabled(enabled);
-    try {
-      localStorage.setItem('geolink_international_gate_enabled', String(enabled));
-    } catch {}
-    const updated = { ...creator, internationalGateEnabled: enabled };
-    onUpdateCreator(updated);
-    await api.updateInternationalGateSetting(enabled);
-    await api.saveCreator(updated);
+    onUpdateCreator({ ...profile, internationalGateEnabled: enabled });
+    await runAutoSave(() => api.updateInternationalGateSetting(enabled));
   };
 
   const handleSelectGeoRedirect = async (mode: 'onlyfans' | 'instagram' | 'none') => {
     setGeoRedirectMode(mode);
-    try {
-      localStorage.setItem('geolink_geo_redirect_mode', mode);
-    } catch {}
-    const updated = { ...creator, geoRedirectMode: mode };
-    onUpdateCreator(updated);
-    await api.updateGeoRedirectMode(mode);
-    await api.saveCreator(updated);
+    onUpdateCreator({ ...profile, geoRedirectMode: mode });
+    await runAutoSave(() => api.updateGeoRedirectMode(mode));
   };
   const [colombiaRequests, setColombiaRequests] = useState<any[]>([]);
 
   const [bigoIsLive, setBigoIsLive] = useState<boolean>(false);
   const [bigoStreamUrl, setBigoStreamUrl] = useState<string>('https://www.bigo.tv/es/sid/2525959848_1493541244_1775323289?c=7&p=2&t=0&b=690015288&h=angelinaguzman');
 
-  useEffect(() => {
-    api.getBigoLiveSettings().then((settings) => {
-      setBigoIsLive(settings.isLive);
-      if (settings.streamUrl) setBigoStreamUrl(settings.streamUrl);
-    });
-  }, []);
-
   const handleToggleBigoLive = async (isLive: boolean) => {
     setBigoIsLive(isLive);
-    await api.updateBigoLiveSettings({ isLive, streamUrl: bigoStreamUrl });
+    await runAutoSave(() => api.updateBigoLiveSettings({ isLive, streamUrl: bigoStreamUrl }));
   };
 
-  const handleSaveBigoUrl = async () => {
-    await api.updateBigoLiveSettings({ isLive: bigoIsLive, streamUrl: bigoStreamUrl });
-    alert('✅ Enlace de transmisión Bigo Live guardado exitosamente.');
+  const handleBigoUrlChange = (newUrl: string) => {
+    setBigoStreamUrl(newUrl);
+    if (bigoUrlSaveTimerRef.current) clearTimeout(bigoUrlSaveTimerRef.current);
+    bigoUrlSaveTimerRef.current = setTimeout(() => {
+      runAutoSave(() => api.updateBigoLiveSettings({ isLive: bigoIsLive, streamUrl: newUrl }));
+    }, 600);
   };
 
   const handleApproveColombiaAccess = async (id: string) => {
@@ -237,49 +223,82 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   };
 
   const [globalDiscountInput, setGlobalDiscountInput] = useState<string>('');
-  const [colombiaMultiplierInput, setColombiaMultiplierInput] = useState<string>(() => {
-    try {
-      const cached = localStorage.getItem('geolink_colombia_multiplier');
-      if (cached && !isNaN(Number(cached)) && Number(cached) > 0) return cached;
-    } catch {}
-    return '1';
-  });
+  const [colombiaMultiplierInput, setColombiaMultiplierInput] = useState<string>('');
+  const [savedColombiaMultiplier, setSavedColombiaMultiplier] = useState<number>(7);
   const [savedDiscountActive, setSavedDiscountActive] = useState<number>(0);
   const [promoInternationalActive, setPromoInternationalActive] = useState<boolean>(false);
   const [promoColombiaActive, setPromoColombiaActive] = useState<boolean>(false);
   const [isSavingPromo, setIsSavingPromo] = useState<boolean>(false);
 
+  // Cargar TODAS las configuraciones desde la Base de Datos PRIMERO al abrir el panel
   useEffect(() => {
-    api.getGlobalDiscount().then((res) => {
-      setSavedDiscountActive(res.discountPercentage);
-      setGlobalDiscountInput(res.discountPercentage > 0 ? String(res.discountPercentage) : '');
-      if (res.colombiaMultiplier !== undefined && res.colombiaMultiplier !== null && Number(res.colombiaMultiplier) > 0) {
-        setColombiaMultiplierInput(String(res.colombiaMultiplier));
-        try {
-          localStorage.setItem('geolink_colombia_multiplier', String(res.colombiaMultiplier));
-        } catch {}
+    let mounted = true;
+    setIsLoadingSettingsFromDb(true);
+    Promise.all([
+      api.getGlobalDiscount().catch(() => null),
+      api.getInternationalGateSetting().catch(() => null),
+      api.getGeoRedirectMode().catch(() => null),
+      api.getLeadCaptureSetting().catch(() => null),
+      api.getPaymentMethodsVisibility().catch(() => null),
+      api.getBigoLiveSettings().catch(() => null),
+    ]).then(([discountRes, intlGateRes, geoRes, leadRes, visRes, bigoRes]) => {
+      if (!mounted) return;
+      if (discountRes) {
+        setSavedDiscountActive(discountRes.discountPercentage);
+        setGlobalDiscountInput(discountRes.discountPercentage > 0 ? String(discountRes.discountPercentage) : '');
+        if (discountRes.colombiaMultiplier !== undefined && discountRes.colombiaMultiplier !== null && Number(discountRes.colombiaMultiplier) > 0) {
+          setSavedColombiaMultiplier(Number(discountRes.colombiaMultiplier));
+          setColombiaMultiplierInput(String(discountRes.colombiaMultiplier));
+        }
+        if (typeof discountRes.promoInternationalActive === 'boolean') {
+          setPromoInternationalActive(discountRes.promoInternationalActive);
+        }
+        if (typeof discountRes.promoColombiaActive === 'boolean') {
+          setPromoColombiaActive(discountRes.promoColombiaActive);
+        }
       }
-      if (typeof res.promoInternationalActive === 'boolean') {
-        setPromoInternationalActive(res.promoInternationalActive);
+      if (typeof intlGateRes === 'boolean') {
+        setInternationalGateEnabled(intlGateRes);
       }
-      if (typeof res.promoColombiaActive === 'boolean') {
-        setPromoColombiaActive(res.promoColombiaActive);
+      if (geoRes) {
+        setGeoRedirectMode(geoRes);
       }
+      if (typeof leadRes === 'boolean') {
+        setRequireLeadCapture(leadRes);
+      }
+      if (visRes) {
+        setPaymentVisibility(visRes);
+      }
+      if (bigoRes) {
+        setBigoIsLive(Boolean(bigoRes.isLive));
+        if (bigoRes.streamUrl) setBigoStreamUrl(bigoRes.streamUrl);
+      }
+    }).finally(() => {
+      if (mounted) setIsLoadingSettingsFromDb(false);
     });
+    return () => { mounted = false; };
   }, []);
+
+  const getEffectiveMultiplier = (overrideStr?: string): number => {
+    const raw = overrideStr !== undefined ? overrideStr : colombiaMultiplierInput;
+    const mVal = Number(raw);
+    if (raw.trim() !== '' && !isNaN(mVal) && mVal > 0) {
+      return mVal;
+    }
+    return savedColombiaMultiplier > 0 ? savedColombiaMultiplier : 7;
+  };
 
   const handleTogglePromoInternational = async (active: boolean) => {
     setPromoInternationalActive(active);
     setIsSavingPromo(true);
     try {
-      const mVal = Number(colombiaMultiplierInput);
-      const cleanMult = !isNaN(mVal) && mVal > 0 ? mVal : 1;
-      await api.saveGlobalDiscount(
+      const cleanMult = getEffectiveMultiplier();
+      await runAutoSave(() => api.saveGlobalDiscount(
         Number(globalDiscountInput) || 0,
         cleanMult,
         active,
         promoColombiaActive
-      );
+      ));
     } finally {
       setIsSavingPromo(false);
     }
@@ -289,32 +308,46 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     setPromoColombiaActive(active);
     setIsSavingPromo(true);
     try {
-      const mVal = Number(colombiaMultiplierInput);
-      const cleanMult = !isNaN(mVal) && mVal > 0 ? mVal : 1;
-      await api.saveGlobalDiscount(
+      const cleanMult = getEffectiveMultiplier();
+      await runAutoSave(() => api.saveGlobalDiscount(
         Number(globalDiscountInput) || 0,
         cleanMult,
         promoInternationalActive,
         active
-      );
+      ));
     } finally {
       setIsSavingPromo(false);
     }
   };
 
+  const handleMultiplierChange = (value: string) => {
+    setColombiaMultiplierInput(value);
+    const parsed = Number(value);
+    if (value.trim() === '' || isNaN(parsed) || parsed <= 0) return;
+
+    setSavedColombiaMultiplier(parsed);
+    if (multiplierSaveTimerRef.current) clearTimeout(multiplierSaveTimerRef.current);
+    multiplierSaveTimerRef.current = setTimeout(async () => {
+      setIsSavingPromo(true);
+      try {
+        const dVal = Number(globalDiscountInput);
+        const cleanDiscount = !isNaN(dVal) && dVal > 0 ? dVal : 0;
+        await runAutoSave(() => api.saveGlobalDiscount(cleanDiscount, parsed, promoInternationalActive, promoColombiaActive));
+      } finally {
+        setIsSavingPromo(false);
+      }
+    }, 450);
+  };
+
   const handleSaveDiscount = async () => {
     const dVal = Number(globalDiscountInput);
     const cleanDiscount = !isNaN(dVal) && dVal > 0 ? dVal : 0;
-
-    const mVal = Number(colombiaMultiplierInput);
-    const cleanMultiplier = colombiaMultiplierInput.trim() !== '' && !isNaN(mVal) && mVal > 0 ? mVal : 1;
+    const cleanMultiplier = getEffectiveMultiplier();
 
     setIsSavingPromo(true);
     try {
-      try {
-        localStorage.setItem('geolink_colombia_multiplier', String(cleanMultiplier));
-      } catch {}
-      await api.saveGlobalDiscount(cleanDiscount, cleanMultiplier, promoInternationalActive, promoColombiaActive);
+      setSavedColombiaMultiplier(cleanMultiplier);
+      await runAutoSave(() => api.saveGlobalDiscount(cleanDiscount, cleanMultiplier, promoInternationalActive, promoColombiaActive));
       setSavedDiscountActive(cleanDiscount);
       if (cleanDiscount <= 0) setGlobalDiscountInput('');
     } finally {
@@ -325,33 +358,29 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
   const [paymentVisibility, setPaymentVisibility] = useState<PaymentMethodsVisibility>({
     stripe: true,
-    mercadopago: true,
+    mercadopago: false,
     paypal: true,
     paypal_telegram: true,
     nequi_usa: true,
+    direct_telegram_mode: false,
   });
-
-  useEffect(() => {
-    api.getLeadCaptureSetting().then(setRequireLeadCapture).catch(() => {});
-    api.getPaymentMethodsVisibility().then(setPaymentVisibility).catch(() => {});
-  }, []);
 
   const handleToggleLeadCapture = async (enabled: boolean) => {
     setRequireLeadCapture(enabled);
-    await api.updateLeadCaptureSetting(enabled);
+    await runAutoSave(() => api.updateLeadCaptureSetting(enabled));
   };
 
   const handleTogglePaymentVisibility = async (key: keyof PaymentMethodsVisibility, value: boolean) => {
     const updated = { ...paymentVisibility, [key]: value };
     setPaymentVisibility(updated);
-    await api.updatePaymentMethodsVisibility(updated);
+    await runAutoSave(() => api.updatePaymentMethodsVisibility(updated));
   };
 
   useEffect(() => {
     if (creator) {
-      setProfile({
+      const normalizedProfile: CreatorProfile = {
         ...creator,
-        blockedCountries: Array.isArray(creator.blockedCountries) ? creator.blockedCountries : ['CO'],
+        blockedCountries: Array.isArray(creator.blockedCountries) ? creator.blockedCountries : [],
         links: Array.isArray(creator.links) ? creator.links : [],
         paymentSettings: creator.paymentSettings || {
           mercadoPagoAccessToken: '',
@@ -361,11 +390,33 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
           payPalMode: 'live',
           customPaymentLinks: []
         }
-      });
+      };
+      lastSavedProfileJsonRef.current = JSON.stringify(normalizedProfile);
+      setProfile(normalizedProfile);
     }
     loadPurchases();
     loadVisitorLeads();
   }, [creator]);
+
+  // Auto-guardado automático para cualquier edición en campos de texto del perfil (bio, nombre, mensaje de bloqueo, whatsapp, llaves de pago, etc.)
+  useEffect(() => {
+    if (isLoadingSettingsFromDb) return;
+    const currentJson = JSON.stringify(profile);
+    if (!lastSavedProfileJsonRef.current || currentJson === lastSavedProfileJsonRef.current) return;
+
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    profileSaveTimerRef.current = setTimeout(() => {
+      lastSavedProfileJsonRef.current = currentJson;
+      runAutoSave(async () => {
+        await api.saveCreator(profile);
+        onUpdateCreator(profile);
+      });
+    }, 650);
+
+    return () => {
+      if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    };
+  }, [profile, isLoadingSettingsFromDb]);
 
   const loadPurchases = async () => {
     try {
@@ -441,61 +492,30 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     }
   };
 
-  const handleSaveProfile = async () => {
-    setIsSaving(true);
-    try {
-      const profileToSave = {
-        ...profile,
-        paymentMethodsVisibility: paymentVisibility
-      };
-      const mVal = Number(colombiaMultiplierInput);
-      const cleanMultiplier = !isNaN(mVal) && mVal > 0 ? mVal : 1;
-      const dVal = Number(globalDiscountInput);
-      const cleanDiscount = !isNaN(dVal) && dVal > 0 ? dVal : 0;
-
-      await Promise.allSettled([
-        api.saveCreator(profileToSave as any),
-        api.updatePaymentMethodsVisibility(paymentVisibility),
-        api.updateInternationalGateSetting(internationalGateEnabled),
-        api.saveGlobalDiscount(cleanDiscount, cleanMultiplier, promoInternationalActive, promoColombiaActive),
-        api.updateGeoRedirectMode(geoRedirectMode)
-      ]);
-      const updated = await api.getCreator('angelina69');
-      onUpdateCreator(updated);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsSaving(false);
-    }
+  const saveProfileImmediately = async (updatedProfile: CreatorProfile) => {
+    lastSavedProfileJsonRef.current = JSON.stringify(updatedProfile);
+    setProfile(updatedProfile);
+    onUpdateCreator(updatedProfile);
+    await runAutoSave(() => api.saveCreator(updatedProfile));
   };
 
-  // Toggle Country in Geo-Block list
+  // Toggle Country in Geo-Block list (auto-guardado inmediato en Supabase)
   const toggleCountryBlock = (countryCode: string) => {
     const exists = profile.blockedCountries.includes(countryCode);
-    let updatedList: string[];
-    if (exists) {
-      updatedList = profile.blockedCountries.filter(c => c !== countryCode);
-    } else {
-      updatedList = [...profile.blockedCountries, countryCode];
-    }
-    setProfile({ ...profile, blockedCountries: updatedList });
+    const updatedList = exists
+      ? profile.blockedCountries.filter(c => c !== countryCode)
+      : [...profile.blockedCountries, countryCode];
+    saveProfileImmediately({ ...profile, blockedCountries: updatedList });
   };
 
   const MIDDLE_EAST_COUNTRIES = ['MA', 'SA', 'AE', 'QA', 'BH', 'KW', 'OM', 'EG', 'IQ', 'IR', 'JO', 'LB'];
 
   const toggleMiddleEastGroupBlock = () => {
     const isGroupBlocked = MIDDLE_EAST_COUNTRIES.every(c => profile.blockedCountries.includes(c));
-    let updatedList: string[];
-    if (isGroupBlocked) {
-      // Remove all of them
-      updatedList = profile.blockedCountries.filter(c => !MIDDLE_EAST_COUNTRIES.includes(c));
-    } else {
-      // Add all missing
-      updatedList = [...new Set([...profile.blockedCountries, ...MIDDLE_EAST_COUNTRIES])];
-    }
-    setProfile({ ...profile, blockedCountries: updatedList });
+    const updatedList = isGroupBlocked
+      ? profile.blockedCountries.filter(c => !MIDDLE_EAST_COUNTRIES.includes(c))
+      : [...new Set([...profile.blockedCountries, ...MIDDLE_EAST_COUNTRIES])];
+    saveProfileImmediately({ ...profile, blockedCountries: updatedList });
   };
 
 
@@ -543,7 +563,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
     onRefreshData();
   };
 
-  // Add Custom Link
+  // Add Custom Link (auto-guardado inmediato)
   const handleAddLink = () => {
     if (!newLinkTitle || !newLinkUrl) return;
     const link: CustomLink = {
@@ -554,7 +574,7 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
       active: true,
       clicks: 0
     };
-    setProfile({
+    saveProfileImmediately({
       ...profile,
       links: [...profile.links, link]
     });
@@ -564,12 +584,12 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
 
   const handleToggleLinkActive = (id: string) => {
     const updated = profile.links.map(l => l.id === id ? { ...l, active: !l.active } : l);
-    setProfile({ ...profile, links: updated });
+    saveProfileImmediately({ ...profile, links: updated });
   };
 
   const handleDeleteLink = (id: string) => {
     const updated = profile.links.filter(l => l.id !== id);
-    setProfile({ ...profile, links: updated });
+    saveProfileImmediately({ ...profile, links: updated });
   };
 
   // Send WhatsApp Test
@@ -595,24 +615,33 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
           <h1 className="text-2xl font-bold text-white mt-1">Configuración y Gestión de @{profile.handle}</h1>
         </div>
 
-        <button
-          id="save-profile-changes-button"
-          onClick={handleSaveProfile}
-          disabled={isSaving}
-          className="py-3 px-6 rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg shadow-purple-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+        <div
+          id="autosave-status-badge"
+          className={`py-2.5 px-5 rounded-2xl border font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all ${
+            isLoadingSettingsFromDb
+              ? 'bg-slate-800 border-slate-700 text-slate-300'
+              : (isSaving || autoSaveStatus === 'saving')
+              ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+              : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+          }`}
         >
-          {saveSuccess ? (
+          {isLoadingSettingsFromDb ? (
             <>
-              <CheckCircle className="w-5 h-5 text-emerald-300" />
-              <span>¡Cambios Guardados!</span>
+              <RefreshCw className="w-4 h-4 animate-spin text-sky-400" />
+              <span>Cargando configuración desde BD...</span>
+            </>
+          ) : (isSaving || autoSaveStatus === 'saving') ? (
+            <>
+              <RefreshCw className="w-4 h-4 animate-spin text-amber-300" />
+              <span>Guardando automáticamente en BD...</span>
             </>
           ) : (
             <>
-              <Save className="w-5 h-5" />
-              <span>Guardar Todos los Cambios</span>
+              <CheckCircle className="w-4 h-4 text-emerald-400" />
+              <span>{saveSuccess ? '¡Guardado al instante en Supabase!' : 'Auto-guardado activo en Supabase'}</span>
             </>
           )}
-        </button>
+        </div>
       </div>
 
       {/* Navigation Tabs */}
@@ -1510,30 +1539,26 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
                       Aplica automáticamente un <strong className="text-emerald-400">20% de descuento</strong> sobre todos los precios en pesos colombianos para <strong>Mercado Pago</strong>, <strong>Nequi</strong> y <strong>Transferencias</strong>.
                     </p>
 
-                    {/* Multiplicador Colombia */}
+                    {/* Multiplicador Colombia (Auto-guardado inmediato en Supabase) */}
                     <div className="pt-2">
                       <label className="block text-[10px] uppercase font-bold text-sky-300 mb-1">
-                        Multiplicador Base Colombia (x):
+                        Multiplicador Base Colombia (x) — se guarda solo al editar:
                       </label>
                       <div className="flex items-center gap-2">
                         <input
                           type="number"
                           min="1"
                           max="50"
-                          placeholder="7"
+                          placeholder={isLoadingSettingsFromDb ? '...' : '7'}
+                          disabled={isLoadingSettingsFromDb}
                           value={colombiaMultiplierInput}
-                          onChange={(e) => setColombiaMultiplierInput(e.target.value)}
+                          onChange={(e) => handleMultiplierChange(e.target.value)}
                           onBlur={handleSaveDiscount}
-                          className="w-full bg-slate-900 border border-sky-500/40 rounded-xl px-4 py-2 text-xs font-bold text-white outline-none focus:border-sky-400 font-mono"
+                          className="w-full bg-slate-900 border border-sky-500/40 rounded-xl px-4 py-2 text-xs font-bold text-white outline-none focus:border-sky-400 font-mono disabled:opacity-50"
                         />
-                        <button
-                          type="button"
-                          onClick={handleSaveDiscount}
-                          disabled={isSavingPromo}
-                          className="px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow cursor-pointer shrink-0 transition-all"
-                        >
-                          Guardar Tasa
-                        </button>
+                        <span className="px-3 py-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold text-[11px] rounded-xl shrink-0">
+                          {isSavingPromo ? '⏳ Guardando...' : '✅ Auto'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2495,17 +2520,14 @@ export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
               <input
                 type="text"
                 value={bigoStreamUrl}
-                onChange={(e) => setBigoStreamUrl(e.target.value)}
-                placeholder="URL de Transmisión o Perfil de Bigo Live"
+                onChange={(e) => handleBigoUrlChange(e.target.value)}
+                onBlur={() => runAutoSave(() => api.updateBigoLiveSettings({ isLive: bigoIsLive, streamUrl: bigoStreamUrl }))}
+                placeholder="URL de Transmisión o Perfil de Bigo Live (se guarda automáticamente)"
                 className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-red-500"
               />
-              <button
-                type="button"
-                onClick={handleSaveBigoUrl}
-                className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shrink-0"
-              >
-                Guardar URL Bigo
-              </button>
+              <span className="px-3 py-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-bold text-[11px] rounded-xl shrink-0">
+                ✅ Auto-guardado
+              </span>
             </div>
           </div>
           <div className="bg-slate-800/80 border border-purple-500/40 rounded-2xl p-5 space-y-3 shadow-lg">
